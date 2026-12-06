@@ -42,15 +42,18 @@ public class RealWechatClient implements WechatClient {
 
     @PostConstruct
     public void checkConfig() {
-        if (!StringUtils.hasText(properties.getAppid())
-                || !StringUtils.hasText(properties.getSecret())) {
-            throw new IllegalStateException("wechat.appid 与 wechat.secret 未配置，且 mock 已关闭");
+        if (!configured()) {
+            log.warn("wechat.appid 或 wechat.secret 未配置，真实微信登录不可用；公开页面仍可访问");
+            return;
         }
         log.info("微信登录使用真实 jscode2session，appid={}", properties.getAppid());
     }
 
     @Override
     public String getOpenid(String code) {
+        if (!configured()) {
+            throw new BizException(ErrorCode.INTERNAL_ERROR.getCode(), "微信登录未配置");
+        }
         URI uri = UriComponentsBuilder.fromUriString(ENDPOINT)
                 .queryParam("appid", properties.getAppid())
                 .queryParam("secret", properties.getSecret())
@@ -91,5 +94,10 @@ public class RealWechatClient implements WechatClient {
             log.error("调用微信 jscode2session 失败", exception);
             throw new BizException(ErrorCode.INTERNAL_ERROR.getCode(), "微信登录服务暂不可用");
         }
+    }
+
+    private boolean configured() {
+        return StringUtils.hasText(properties.getAppid())
+                && StringUtils.hasText(properties.getSecret());
     }
 }

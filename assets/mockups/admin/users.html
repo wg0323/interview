@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>用户管理 · Java 面试题库后台</title>
+    <meta name="description" content="按昵称或手机号检索用户，执行警告、禁言、封禁与重置昵称。" />
+    <link rel="stylesheet" href="assets/admin.css" />
+  </head>
+  <body data-page="users" data-title="用户管理">
+    <div class="layout">
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main">
+        <header class="topbar" id="topbar"></header>
+        <main class="content">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">用户管理</h1>
+              <p class="page-desc">处罚只影响发布与互动，不影响浏览题库、生成题单</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn" type="button" data-toast="已导出当前筛选（演示）">导出</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <input class="input search" type="search" placeholder="昵称 / 手机号后四位"
+                aria-label="搜索用户" />
+              <select class="select" aria-label="用户状态">
+                <option>全部状态</option>
+                <option>正常</option>
+                <option selected>禁言中</option>
+                <option>已封禁</option>
+              </select>
+              <div class="toolbar-right">
+                <span class="hint">手机号仅展示后四位</span>
+              </div>
+            </div>
+
+            <div class="data-area">
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>用户</th>
+                      <th>手机号</th>
+                      <th>状态</th>
+                      <th>注册时间</th>
+                      <th>最近活跃</th>
+                      <th>内容</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="cell-title">Coder_7</span>
+                        <span class="cell-sub">openid 8f3a…9c21</span>
+                      </td>
+                      <td>**** 1024</td>
+                      <td><span class="tag tag-warn tag-dot">禁言至 2026-12-12</span></td>
+                      <td>2026-10-02</td>
+                      <td>2026-12-05 09:20</td>
+                      <td>面经 3 · 评论 18</td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="user-drawer">详情</button>
+                          <button class="btn-text" type="button" data-modal="punish-modal">解封</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell-title">Redis_Man</span>
+                        <span class="cell-sub">openid 4b7c…2f90</span>
+                      </td>
+                      <td>**** 7788</td>
+                      <td><span class="tag tag-success tag-dot">正常</span></td>
+                      <td>2026-09-18</td>
+                      <td>2026-12-05 08:05</td>
+                      <td>面经 1 · 评论 42</td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="user-drawer">详情</button>
+                          <button class="btn-text" type="button" data-modal="punish-modal">警告</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell-title">Anon_1024</span>
+                        <span class="cell-sub">openid 91de…7a33</span>
+                      </td>
+                      <td>**** 3306</td>
+                      <td><span class="tag tag-danger tag-dot">已封禁</span></td>
+                      <td>2026-11-20</td>
+                      <td>2026-12-04 23:40</td>
+                      <td>面经 2 · 评论 6</td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="user-drawer">详情</button>
+                          <button class="btn-text" type="button" data-modal="punish-modal">解封</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell-title">Spam_01</span>
+                        <span class="cell-sub">openid 22ab…5c14</span>
+                      </td>
+                      <td>**** 0909</td>
+                      <td><span class="tag tag-success tag-dot">正常</span></td>
+                      <td>2026-11-20</td>
+                      <td>2026-12-05 09:32</td>
+                      <td>面经 0 · 评论 9</td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="user-drawer">详情</button>
+                          <button class="btn-text" type="button" data-modal="punish-modal">禁言</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell-title">Java_New</span>
+                        <span class="cell-sub">openid 6c01…b8e2</span>
+                      </td>
+                      <td>**** 5566</td>
+                      <td><span class="tag tag-success tag-dot">正常</span></td>
+                      <td>2026-12-01</td>
+                      <td>2026-12-04 20:18</td>
+                      <td>面经 1 · 评论 3</td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="user-drawer">详情</button>
+                          <button class="btn-text" type="button" data-modal="punish-modal">警告</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pager">
+                <span class="pager-info">共 128 位用户</span>
+                <button class="pager-btn is-active" type="button">1</button>
+                <button class="pager-btn" type="button">2</button>
+                <button class="pager-btn" type="button" aria-label="下一页">›</button>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="backdrop" id="backdrop"></div>
+
+    <aside class="drawer" id="user-drawer" aria-labelledby="user-title">
+      <div class="drawer-head">
+        <div>
+          <h2 class="drawer-title" id="user-title">用户详情</h2>
+          <div class="drawer-sub">Coder_7 · 注册 2026-10-02 · 最近活跃 2026-12-05</div>
+        </div>
+        <button class="drawer-close" type="button" data-drawer-close aria-label="关闭">×</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="detail-grid">
+          <div class="stat-grid">
+            <div class="stat">
+              <div class="stat-label">面经</div>
+              <div class="stat-value">3</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">评论 / 纠错</div>
+              <div class="stat-value">18</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">被举报</div>
+              <div class="stat-value stat-warn">2</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">当前处罚</div>
+              <div class="stat-value stat-danger" style="font-size: 13px">禁言 7 天</div>
+            </div>
+          </div>
+
+          <div class="detail-block">
+            <div class="detail-label">账号信息</div>
+            <div class="meta-list">
+              <span class="tag tag-neutral">手机号 **** 1024</span>
+              <span class="tag tag-neutral">openid 8f3a…9c21</span>
+              <span class="tag tag-warn">禁言至 2026-12-12</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="nickname">昵称（可重置违规昵称）</label>
+            <div style="display: flex; gap: 8px">
+              <input class="input" id="nickname" type="text" value="Coder_7" />
+              <button class="btn" type="button" data-toast="已重置为随机昵称（演示）">重置</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label">处罚操作</span>
+            <div class="meta-list">
+              <button class="btn btn-sm" type="button" data-toast="已警告并通知（演示）">警告</button>
+              <button class="btn btn-sm" type="button" data-toast="已禁言 7 天（演示）">禁言 7 天</button>
+              <button class="btn btn-sm" type="button" data-modal="punish-modal">禁言 30 天</button>
+              <button class="btn btn-sm btn-danger" type="button" data-modal="punish-modal">
+                永久封禁
+              </button>
+              <button class="btn btn-sm" type="button" data-toast="已解除处罚（演示）">解除处罚</button>
+            </div>
+          </div>
+
+          <div class="detail-block">
+            <div class="detail-label">最近内容</div>
+            <div class="detail-text">面经《某电商二面》：待审核
+评论《这答案写的是 JDK 7 吧…》：待审核
+纠错《HashMap 阈值表述》：已修正</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-foot">
+        <button class="btn" type="button" data-drawer-close>关闭</button>
+      </div>
+    </aside>
+
+    <div class="modal" id="punish-modal" role="dialog" aria-modal="true" aria-labelledby="punish-title">
+      <div class="modal-panel">
+        <h2 class="modal-head" id="punish-title">确认处罚</h2>
+        <div class="modal-body">
+          <p class="state-desc">处罚会立即生效并通知用户；只影响发布与互动，不影响浏览题库与生成题单。</p>
+          <div class="field">
+            <label class="label" for="punish-type">处罚类型</label>
+            <select class="select" id="punish-type">
+              <option>警告</option>
+              <option selected>禁言 30 天</option>
+              <option>永久封禁</option>
+              <option>解除处罚</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="punish-reason">处罚原因（会通知用户）</label>
+            <textarea class="textarea" id="punish-reason"
+              placeholder="例如：多次发布广告评论，禁言 30 天。"></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" type="button" data-modal-close>取消</button>
+          <button class="btn btn-danger" type="button" data-modal-close
+            data-toast="处罚已生效（演示）">确认</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="assets/admin.js"></script>
+  </body>
+</html>

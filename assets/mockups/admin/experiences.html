@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>面经审核 · Java 面试题库后台</title>
+    <meta name="description" content="面经待审列表、正文与引用题目核查、通过或驳回并通知作者。" />
+    <link rel="stylesheet" href="assets/admin.css" />
+  </head>
+  <body data-page="experiences" data-title="面经审核">
+    <div class="layout">
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main">
+        <header class="topbar" id="topbar"></header>
+        <main class="content">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">面经审核</h1>
+              <p class="page-desc">先审后发；核查隐私、机密与名誉风险，补充题单独进题目审核队列</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn" type="button" data-toast="已刷新待审队列">刷新</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="tabs" data-tabs>
+              <button class="tab is-active" type="button" data-tab="pending">
+                待审核 <span class="tab-badge">12</span>
+              </button>
+              <button class="tab" type="button" data-tab="published">已发布</button>
+              <button class="tab" type="button" data-tab="rejected">已驳回</button>
+              <button class="tab" type="button" data-tab="offline">已下架</button>
+            </div>
+
+            <div class="toolbar">
+              <input class="input search" type="search" placeholder="搜索公司、岗位或正文"
+                aria-label="搜索面经" />
+              <select class="select" aria-label="引用题筛选">
+                <option>全部</option>
+                <option>含补充题</option>
+                <option>含未入库题</option>
+              </select>
+              <div class="toolbar-right">
+                <span class="hint">普通举报 48h 内处理</span>
+              </div>
+            </div>
+
+            <div class="data-area" data-panel="pending">
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>公司 / 岗位</th>
+                      <th>面试信息</th>
+                      <th>引用题目</th>
+                      <th>提交人</th>
+                      <th>提交时间</th>
+                      <th>状态</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="cell-title">某电商公司（匿名）</span>
+                        <span class="cell-sub">Java 后端 · 3 年经验</span>
+                      </td>
+                      <td>2026-11-28 · 二面 · 待定</td>
+                      <td>引用 4 题 <span class="tag tag-warn">补充 1</span></td>
+                      <td>Coder_7</td>
+                      <td>2026-12-05 09:12</td>
+                      <td><span class="tag tag-warn tag-dot">待审核</span></td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="experience-drawer">
+                            审核
+                          </button>
+                          <button class="btn-text" type="button" data-modal="offline-modal">下架</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell-title">字节跳动</span>
+                        <span class="cell-sub">后端开发 · 校招</span>
+                      </td>
+                      <td>2026-11-26 · 一面 · 未通过</td>
+                      <td>引用 5 题</td>
+                      <td>Java_New</td>
+                      <td>2026-12-05 08:40</td>
+                      <td><span class="tag tag-warn tag-dot">待审核</span></td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="experience-drawer">
+                            审核
+                          </button>
+                          <button class="btn-text" type="button" data-modal="offline-modal">下架</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell-title">某金融科技（匿名）</span>
+                        <span class="cell-sub">Java 工程师 · 5 年经验</span>
+                      </td>
+                      <td>2026-11-24 · HR 面 · 通过</td>
+                      <td>引用 2 题</td>
+                      <td>Redis_Man</td>
+                      <td>2026-12-04 21:05</td>
+                      <td><span class="tag tag-warn tag-dot">待审核</span></td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="experience-drawer">
+                            审核
+                          </button>
+                          <button class="btn-text" type="button" data-modal="offline-modal">下架</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell-title">某在线教育公司（匿名）</span>
+                        <span class="cell-sub">Java 后端 · 1 年经验</span>
+                      </td>
+                      <td>2026-11-20 · 三面 · 待定</td>
+                      <td>引用 3 题 <span class="tag tag-warn">补充 2</span></td>
+                      <td>Spring_Fan</td>
+                      <td>2026-12-04 18:22</td>
+                      <td><span class="tag tag-warn tag-dot">待审核</span></td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="experience-drawer">
+                            审核
+                          </button>
+                          <button class="btn-text" type="button" data-modal="offline-modal">下架</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pager">
+                <span class="pager-info">待审核 12 条</span>
+                <button class="pager-btn" type="button" aria-label="上一页">‹</button>
+                <button class="pager-btn is-active" type="button">1</button>
+                <button class="pager-btn" type="button">2</button>
+                <button class="pager-btn" type="button" aria-label="下一页">›</button>
+              </div>
+            </div>
+
+            <div class="data-area" data-panel="published" hidden>
+              <div class="state-panel state-empty" style="display: flex">
+                <div class="state-icon">◎</div>
+                <div class="state-title">已发布面经按最新排序</div>
+                <div class="state-desc">演示稿只展示待审队列；正式版提供列表与下架入口</div>
+              </div>
+            </div>
+            <div class="data-area" data-panel="rejected" hidden>
+              <div class="state-panel state-empty" style="display: flex">
+                <div class="state-icon">↺</div>
+                <div class="state-title">已驳回面经可编辑后重提</div>
+                <div class="state-desc">驳回原因会写入作者消息</div>
+              </div>
+            </div>
+            <div class="data-area" data-panel="offline" hidden>
+              <div class="state-panel state-empty" style="display: flex">
+                <div class="state-icon">▢</div>
+                <div class="state-title">暂无已下架面经</div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="backdrop" id="backdrop"></div>
+
+    <aside class="drawer" id="experience-drawer" aria-labelledby="experience-title">
+      <div class="drawer-head">
+        <div>
+          <h2 class="drawer-title" id="experience-title">审核面经</h2>
+          <div class="drawer-sub">某电商公司（匿名）· Java 后端 · 2026-11-28 · 二面</div>
+        </div>
+        <button class="drawer-close" type="button" data-drawer-close aria-label="关闭">×</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <div class="detail-label">面经正文</div>
+            <div class="detail-text">一面主要问项目，二面开始深挖 JVM 和 MySQL。
+
+JVM 问了 CMS 和 G1 的区别，我说了回收阶段和停顿时间，面试官追问 G1 的 Region 怎么划分。
+MySQL 让我分析一条慢 SQL，我用 explain 看了 type=ALL，建议加联合索引。
+最后手撕一道 LRU，要求 O(1)，我用 HashMap + 双向链表写完了。
+
+补充一道题：G1 的 Mixed GC 什么时候触发？</div>
+          </div>
+
+          <div class="detail-block">
+            <div class="detail-label">引用题目（4）</div>
+            <div class="meta-list">
+              <span class="tag tag-primary">JVM 垃圾回收算法</span>
+              <span class="tag tag-primary">MySQL 索引失效</span>
+              <span class="tag tag-primary">LRU 缓存实现</span>
+              <span class="tag tag-warn">补充：G1 Mixed GC 触发条件 · 待入库</span>
+            </div>
+          </div>
+
+          <div class="detail-block">
+            <div class="detail-label">隐私与风险核查</div>
+            <div class="meta-list">
+              <span class="tag tag-success">未出现面试官姓名</span>
+              <span class="tag tag-success">未出现联系方式</span>
+              <span class="tag tag-warn">公司已匿名</span>
+              <span class="tag tag-neutral">待核查事实性表述</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="reject-reason">驳回原因（驳回时必填）</label>
+            <textarea class="textarea" id="reject-reason"
+              placeholder="例如：正文包含可识别的面试官信息，请脱敏后重提。"></textarea>
+            <div class="hint">原因会展示在作者的“我的面经”和站内消息中。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-foot">
+        <button class="btn" type="button" data-drawer-close>稍后处理</button>
+        <button class="btn btn-danger" type="button" data-toast="已驳回并通知作者（演示）">驳回</button>
+        <button class="btn btn-primary" type="button" data-toast="已通过并通知作者（演示）">通过并发布</button>
+      </div>
+    </aside>
+
+    <div class="modal" id="offline-modal" role="dialog" aria-modal="true" aria-labelledby="offline-title">
+      <div class="modal-panel">
+        <h2 class="modal-head" id="offline-title">下架该面经？</h2>
+        <div class="modal-body">
+          <p class="state-desc">下架后列表与详情均不可见，作者会收到站内消息；可在已下架页恢复。</p>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" type="button" data-modal-close>取消</button>
+          <button class="btn btn-danger" type="button" data-modal-close
+            data-toast="已下架（演示）">确认下架</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="assets/admin.js"></script>
+  </body>
+</html>

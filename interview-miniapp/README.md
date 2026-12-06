@@ -24,12 +24,12 @@
 ## 快速开始
 
 ```bash
-cd miniapp
+cd interview-miniapp
 corepack pnpm install
 corepack pnpm dev:mp-weixin
 ```
 
-微信开发者工具导入 `miniapp/dist/dev/mp-weixin`，AppID 使用 `wxa4bcf3ff846e14d3`，开发阶段关闭“合法域名校验”。
+微信开发者工具导入 `interview-miniapp/dist/dev/mp-weixin`，AppID 使用 `wxa4bcf3ff846e14d3`，开发阶段关闭“合法域名校验”。
 
 生产构建：
 
@@ -49,7 +49,7 @@ corepack pnpm type-check
 ## 目录结构
 
 ```text
-miniapp/
+interview-miniapp/
 ├── src/
 │   ├── api/                 # 按模块拆分的接口
 │   ├── components/          # MarkdownRenderer、QuestionCard、EmptyState 等

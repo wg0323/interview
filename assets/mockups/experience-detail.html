@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>面经详情 · Java 面试题库</title>
+  <meta name="description" content="查看结构化 Java 面经详情，包含公司、轮次、引用题目与评论。" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="assets/components.css" />
+</head>
+<body>
+  <div class="phone">
+    <header class="navbar navbar--sub">
+      <a class="nav-back" href="experiences.html" aria-label="返回面经列表">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+      </a>
+      <h1 class="nav-title">面经详情</h1>
+      <div class="nav-right">
+        <span class="capsule" aria-hidden="true"><span class="capsule-dots">•••</span><span class="capsule-circle"></span></span>
+      </div>
+    </header>
+
+    <main class="screen screen--sub">
+      <div class="exp-head">
+        <img class="avatar avatar--lg" src="assets/avatar-default.svg" alt="" />
+        <div class="exp-head-main">
+          <p class="exp-name">Java_7F3A</p>
+          <p class="exp-meta">2026-11-28 · 二面 · 某电商公司</p>
+        </div>
+        <span class="tag tag-danger">未通过</span>
+      </div>
+
+      <h1 class="q-title q-title--detail">某电商公司 · Java 后端 · 二面</h1>
+      <div class="meta-line mt-8">
+        <span class="tag tag-primary">Java</span>
+        <span class="tag tag-neutral">MySQL</span>
+        <span class="tag tag-accent">场景题</span>
+      </div>
+
+      <div class="stack mt-16">
+        <p>整体流程是自我介绍、项目追问、八股文与一道场景设计题，面试官更关注“为什么这样设计”，而不是背结论。</p>
+        <p>项目部分问了订单超时取消、库存扣减和幂等；八股文集中在并发与 MySQL，JVM 只问了 GC 日志怎么看。</p>
+      </div>
+
+      <div class="quote mt-16">
+        面试问题：线程池核心参数怎么设？队列满了之后会发生什么？如果线上出现任务积压，你会怎么排查？
+      </div>
+
+      <section class="section" aria-labelledby="ref-title">
+        <div class="section-head">
+          <h2 class="section-title" id="ref-title">引用题目</h2>
+          <span class="section-meta">2 题</span>
+        </div>
+        <div class="sheet-list">
+          <a class="q-item" href="question-detail.html">
+            <div class="q-item-top">
+              <span class="q-index">01</span>
+              <div class="q-body">
+                <h2 class="q-title">线程池的核心参数和拒绝策略？</h2>
+                <div class="q-meta"><span class="tag tag-primary">并发</span><span class="tag tag-neutral">线程池</span></div>
+              </div>
+            </div>
+          </a>
+          <div class="q-item">
+            <div class="q-meta"><span class="tag tag-primary">补充题目</span><span class="tag tag-warn">待入库</span></div>
+            <h2 class="q-title mt-8">订单超时取消如何保证幂等？</h2>
+            <p class="hint">审核通过后自动关联为正式题目，并替换为题库链接。</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="row mt-16">
+        <button class="like-btn" type="button" data-like aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg>
+          赞 <span class="like-count">18</span>
+        </button>
+        <span class="meta-line">评论 4</span>
+        <button class="btn btn-ghost btn-sm" type="button" data-modal-open="exp-actions">更多</button>
+      </div>
+
+      <section class="section" aria-labelledby="comment-title">
+        <div class="section-head">
+          <h2 class="section-title" id="comment-title">评论</h2>
+          <span class="section-meta">4 条</span>
+        </div>
+
+        <div class="sheet-list sheet-list--pad">
+          <article class="comment">
+            <div class="comment-head">
+              <img class="avatar" src="assets/avatar-default.svg" alt="" />
+              <span class="comment-author">Lily</span>
+              <span class="comment-time">2026-11-29</span>
+            </div>
+            <div class="comment-body">
+              <p>感谢分享，线程池这一段很有用。想问下面试官有没有追问 ThreadLocal 的内存泄漏？</p>
+            </div>
+          </article>
+
+          <article class="comment">
+            <div class="comment-head">
+              <img class="avatar" src="assets/avatar-default.svg" alt="" />
+              <span class="comment-author">Java_7F3A</span>
+              <span class="tag tag-primary">作者</span>
+              <span class="comment-time">2026-11-29</span>
+            </div>
+            <div class="comment-body">
+              <p>追问了，主要在项目里问的，理论只问了一句弱引用和 remove 的时机。</p>
+            </div>
+            <div class="reply"><span class="comment-author">Lily</span> 回复：明白了，谢谢！</div>
+          </article>
+
+          <article class="comment">
+            <div class="comment-head">
+              <img class="avatar" src="assets/avatar-default.svg" alt="" />
+              <span class="comment-author">MySQL_Man</span>
+              <span class="comment-time">2026-11-28</span>
+            </div>
+            <div class="comment-body">
+              <p>“订单超时取消”这题很典型，建议补充一下延迟消息与定时扫表两种方案的取舍。</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="banner banner-info mt-16" data-bind-banner>
+          <span>评论前需绑定手机号。</span>
+          <button class="link" type="button" data-modal-open="bind-phone">去绑定</button>
+        </div>
+        <div class="form-row mt-10">
+          <input class="input" type="text" placeholder="写下你的评论..." aria-label="评论内容" />
+          <button class="btn btn-primary" type="button" data-modal-open="bind-phone">发送</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="exp-actions">
+    <div class="modal-overlay"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="actions-title">
+      <div class="sheet-handle"></div>
+      <h2 class="modal-title" id="actions-title">更多操作</h2>
+      <p class="modal-text">分享、举报或删除这条面经。</p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" data-share-option="已打开微信分享">分享给微信好友</button>
+        <button class="btn btn-ghost" type="button" data-modal-open="report-sheet" data-modal-close>举报内容</button>
+        <button class="btn btn-ghost" type="button" data-modal-open="delete-modal" data-modal-close>删除面经</button>
+        <button class="btn btn-text" type="button" data-modal-close>取消</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="report-sheet">
+    <div class="modal-overlay"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="report-title">
+      <div class="sheet-handle"></div>
+      <h2 class="modal-title" id="report-title">举报内容</h2>
+      <p class="modal-text">请选择举报原因，我们会尽快复核。</p>
+      <form id="report-form">
+        <div class="chip-row mt-10" data-chip-group="report-reason" role="group" aria-label="举报原因">
+          <button class="chip is-active" type="button" data-chip>虚假信息</button>
+          <button class="chip" type="button" data-chip>隐私泄露</button>
+          <button class="chip" type="button" data-chip>辱骂攻击</button>
+          <button class="chip" type="button" data-chip>广告引流</button>
+          <button class="chip" type="button" data-chip>其他</button>
+        </div>
+        <textarea class="textarea mt-10" placeholder="补充说明（可选）" aria-label="举报说明"></textarea>
+        <div class="modal-actions">
+          <button class="btn btn-primary" type="submit">提交举报</button>
+          <button class="btn btn-text" type="button" data-modal-close>取消</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="delete-modal">
+    <div class="modal-overlay"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div class="sheet-handle"></div>
+      <h2 class="modal-title" id="delete-title">删除这条面经？</h2>
+      <p class="modal-text">删除后，面经及其下评论将一并隐藏，不可恢复。</p>
+      <div class="modal-actions">
+        <button class="btn btn-danger" type="button" id="delete-confirm">确认删除</button>
+        <button class="btn btn-text" type="button" data-modal-close>再想想</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="bind-phone">
+    <div class="modal-overlay"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="bind-title">
+      <div class="sheet-handle"></div>
+      <h2 class="modal-title" id="bind-title">绑定手机号</h2>
+      <p class="modal-text">发布面经、评论或纠错前需绑定手机号；浏览题库与生成题单不受影响。</p>
+      <form class="modal-body" id="bind-phone-form">
+        <button class="btn btn-primary btn-block" type="submit">微信手机号快捷验证</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="assets/app.js"></script>
+</body>
+</html>

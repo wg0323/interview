@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>系统设置 · Java 面试题库后台</title>
+    <meta name="description" content="敏感词、限频配置、管理员账号与审计日志。" />
+    <link rel="stylesheet" href="assets/admin.css" />
+  </head>
+  <body data-page="settings" data-title="系统设置">
+    <div class="layout">
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main">
+        <header class="topbar" id="topbar"></header>
+        <main class="content">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">系统设置</h1>
+              <p class="page-desc">敏感词兜底、接口限频、单管理员账号与操作日志</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn" type="button" data-toast="配置已保存（演示）">保存全部</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="tabs" data-tabs>
+              <button class="tab is-active" type="button" data-tab="words">敏感词</button>
+              <button class="tab" type="button" data-tab="limits">限频</button>
+              <button class="tab" type="button" data-tab="admin">管理员</button>
+              <button class="tab" type="button" data-tab="logs">审计日志</button>
+            </div>
+
+            <div data-panel="words">
+              <div class="card-body">
+                <div class="field">
+                  <label class="label" for="word-input">新增敏感词（多个用换行或逗号分隔）</label>
+                  <textarea class="textarea" id="word-input"
+                    placeholder="例如：加微信、代考、包过"></textarea>
+                  <div class="hint">命中后评论转待审，面经与补充题先审后发。</div>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 10px">
+                  <button class="btn btn-primary" type="button" data-toast="已加入词库（演示）">
+                    加入词库
+                  </button>
+                  <button class="btn" type="button" data-toast="已导入词库（演示）">批量导入</button>
+                </div>
+                <div class="meta-list" style="margin-top: 16px">
+                  <span class="tag tag-neutral">加微信</span>
+                  <span class="tag tag-neutral">代考</span>
+                  <span class="tag tag-neutral">包过</span>
+                  <span class="tag tag-neutral">内推收费</span>
+                  <span class="tag tag-neutral">卖课</span>
+                  <span class="tag tag-neutral">兼职刷单</span>
+                  <span class="tag tag-neutral">引流</span>
+                  <span class="tag tag-neutral">微信号</span>
+                </div>
+              </div>
+            </div>
+
+            <div data-panel="limits" hidden>
+              <div class="card-body">
+                <div class="form-grid">
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="label" for="limit-comment">评论频率</label>
+                      <input class="input" id="limit-comment" type="text" value="每用户 10 条 / 小时" />
+                    </div>
+                    <div class="field">
+                      <label class="label" for="limit-paper">题单生成</label>
+                      <input class="input" id="limit-paper" type="text" value="每 openid + IP 20 次 / 小时" />
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="label" for="limit-report">举报提交</label>
+                      <input class="input" id="limit-report" type="text" value="每用户 5 次 / 天" />
+                    </div>
+                    <div class="field">
+                      <label class="label" for="limit-phone">手机号绑定</label>
+                      <input class="input" id="limit-phone" type="text" value="每 openid 3 次 / 天" />
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="label" for="limit-login">后台登录失败</label>
+                      <input class="input" id="limit-login" type="text" value="5 次 / 10 分钟锁定" />
+                    </div>
+                    <div class="field">
+                      <label class="label" for="limit-page">分页上限</label>
+                      <input class="input" id="limit-page" type="text" value="50 条 / 页" readonly />
+                    </div>
+                  </div>
+                </div>
+                <p class="hint" style="margin-top: 12px">
+                  限流状态存 Redis，key 前缀 interview:；后台修改后立即生效。
+                </p>
+              </div>
+            </div>
+
+            <div data-panel="admin" hidden>
+              <div class="card-body">
+                <div class="detail-grid">
+                  <div class="detail-block">
+                    <div class="detail-label">当前管理员</div>
+                    <div class="meta-list">
+                      <span class="tag tag-primary">admin</span>
+                      <span class="tag tag-success">正常</span>
+                      <span class="tag tag-neutral">最后登录 2026-12-05 09:02</span>
+                    </div>
+                    <p class="hint" style="margin-top: 8px">
+                      MVP 单账号；与小程序用户体系隔离，初始化脚本人工执行。
+                    </p>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="label" for="old-password">当前密码</label>
+                      <input class="input" id="old-password" type="password" placeholder="请输入当前密码" />
+                    </div>
+                    <div class="field">
+                      <label class="label" for="new-password">新密码</label>
+                      <input class="input" id="new-password" type="password" placeholder="至少 10 位" />
+                    </div>
+                  </div>
+                  <div>
+                    <button class="btn btn-primary" type="button" data-toast="密码已更新（演示）">
+                      更新密码
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="data-area" data-panel="logs" hidden>
+              <div class="toolbar">
+                <select class="select" aria-label="操作类型">
+                  <option>全部操作</option>
+                  <option>审核</option>
+                  <option>下架</option>
+                  <option>封禁</option>
+                  <option>导入</option>
+                </select>
+                <input class="input search" type="date" aria-label="开始日期" />
+                <div class="toolbar-right">
+                  <span class="hint">留存不少于 6 个月</span>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>操作</th>
+                      <th>对象</th>
+                      <th>操作人</th>
+                      <th>时间</th>
+                      <th>来源 IP</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>通过面经</td>
+                      <td>面经 #1795650132375805954</td>
+                      <td>admin</td>
+                      <td>2026-12-05 09:12</td>
+                      <td>127.0.0.1</td>
+                    </tr>
+                    <tr>
+                      <td>下架题目</td>
+                      <td>题目 #1801559627969929217</td>
+                      <td>admin</td>
+                      <td>2026-12-04 18:40</td>
+                      <td>127.0.0.1</td>
+                    </tr>
+                    <tr>
+                      <td>禁言用户</td>
+                      <td>用户 #Coder_7 · 7 天</td>
+                      <td>admin</td>
+                      <td>2026-12-04 17:22</td>
+                      <td>127.0.0.1</td>
+                    </tr>
+                    <tr>
+                      <td>标记纠错已修正</td>
+                      <td>题目 #1834107117591187457</td>
+                      <td>admin</td>
+                      <td>2026-12-04 16:05</td>
+                      <td>127.0.0.1</td>
+                    </tr>
+                    <tr>
+                      <td>导入题库</td>
+                      <td>Java 集合 20 题</td>
+                      <td>admin</td>
+                      <td>2026-12-04 11:30</td>
+                      <td>127.0.0.1</td>
+                    </tr>
+                    <tr>
+                      <td>驳回举报</td>
+                      <td>举报 #R-20261204-03</td>
+                      <td>admin</td>
+                      <td>2026-12-04 10:18</td>
+                      <td>127.0.0.1</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pager">
+                <span class="pager-info">共 126 条</span>
+                <button class="pager-btn is-active" type="button">1</button>
+                <button class="pager-btn" type="button">2</button>
+                <button class="pager-btn" type="button" aria-label="下一页">›</button>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="assets/admin.js"></script>
+  </body>
+</html>

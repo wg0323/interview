@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>题库导入 · Java 面试题库后台</title>
+    <meta name="description" content="Markdown 题库包导入预览：有效题、错误题、重复题与图片转码结果。" />
+    <link rel="stylesheet" href="assets/admin.css" />
+  </head>
+  <body data-page="import" data-title="题库导入">
+    <div class="layout">
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main">
+        <header class="topbar" id="topbar"></header>
+        <main class="content">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">题库导入</h1>
+              <p class="page-desc">Markdown 题库包 + 图片目录；先预览去重与错误，再确认入库</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn" type="button" data-toast="日志已打开（演示）">导入日志</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">当前题库快照</span>
+              <span class="card-sub">抓取于 2026-12-05 · 15 个题库文件</span>
+            </div>
+            <div class="card-body">
+              <div class="stat-grid">
+                <div class="stat">
+                  <div class="stat-label">题库文件</div>
+                  <div class="stat-value">15</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">题目</div>
+                  <div class="stat-value">297 <small>题</small></div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">答案图片</div>
+                  <div class="stat-value">188 <small>张</small></div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">跨库重复</div>
+                  <div class="stat-value stat-warn">13 <small>组</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">导入题库包</span>
+              <span class="card-sub">支持 .zip：题库 md + images 目录 + manifest.json</span>
+            </div>
+            <div class="card-body">
+              <div class="upload" data-upload>
+                <div class="upload-title">点击选择或拖拽 zip 到此处</div>
+                <div class="hint">单个包不超过 200MB；图片会在导入时转 JPG 并上传 MinIO</div>
+              </div>
+              <div class="meta-list" style="margin-top: 12px">
+                <span class="tag tag-primary">15 个 md</span>
+                <span class="tag tag-neutral">188 张图片</span>
+                <span class="tag tag-neutral">manifest.json 已校验</span>
+              </div>
+              <div style="display: flex; gap: 8px; margin-top: 14px">
+                <button class="btn btn-primary" type="button" data-import-parse>开始解析</button>
+                <button class="btn" type="button" data-toast="模板已下载（演示）">下载模板</button>
+                <span class="hint" style="align-self: center">
+                  MVP 由 <code>server/tools/import</code> 一次性执行，此页为 M4 后台化入口
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div id="import-result" hidden>
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">解析结果</span>
+                <span class="tag tag-success">可导入</span>
+                <span class="card-sub" style="margin-left: auto">耗时 2.4s（演示）</span>
+              </div>
+              <div class="card-body">
+                <div class="stat-grid">
+                  <div class="stat">
+                    <div class="stat-label">有效题目</div>
+                    <div class="stat-value">295</div>
+                  </div>
+                  <div class="stat">
+                    <div class="stat-label">错误题目</div>
+                    <div class="stat-value stat-danger">2</div>
+                  </div>
+                  <div class="stat">
+                    <div class="stat-label">重复题目</div>
+                    <div class="stat-value stat-warn">13</div>
+                  </div>
+                  <div class="stat">
+                    <div class="stat-label">图片转码</div>
+                    <div class="stat-value">188 <small>→ JPG</small></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">错误题（2）</span>
+                <span class="card-sub">修正文件后重跑，不会影响已入库题目</span>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>文件</th>
+                      <th>题目</th>
+                      <th>原因</th>
+                      <th>处理</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>MyBatis 面试题_1801424748099739650.md</td>
+                      <td>第 18 题</td>
+                      <td>缺少 - 链接 元信息，无法确定 source_question_id</td>
+                      <td><button class="btn-text" type="button" data-toast="已忽略该题（演示）">忽略</button></td>
+                    </tr>
+                    <tr>
+                      <td>后端场景面试题_1795650132375805954.md</td>
+                      <td>第 7 题</td>
+                      <td>答案为空，仅有追问段落</td>
+                      <td><button class="btn-text" type="button" data-toast="已忽略该题（演示）">忽略</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">重复题（13 组）</span>
+                <span class="card-sub">默认跳过；同一题只入库一条，归属分类需人工确认</span>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>题目</th>
+                      <th>来源 A</th>
+                      <th>来源 B</th>
+                      <th>处理</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="cell-title">让你设计一个 RPC 框架，怎么设计？</span></td>
+                      <td>后端场景</td>
+                      <td>后端系统设计</td>
+                      <td>
+                        <select class="select" aria-label="重复题处理">
+                          <option selected>保留后端场景</option>
+                          <option>保留后端系统设计</option>
+                          <option>跳过</option>
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><span class="cell-title">如何设计一个秒杀功能？</span></td>
+                      <td>后端场景</td>
+                      <td>后端系统设计</td>
+                      <td>
+                        <select class="select" aria-label="重复题处理">
+                          <option selected>保留后端场景</option>
+                          <option>保留后端系统设计</option>
+                          <option>跳过</option>
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><span class="cell-title">消息队列设计成推消息还是拉消息？</span></td>
+                      <td>后端场景</td>
+                      <td>消息队列</td>
+                      <td>
+                        <select class="select" aria-label="重复题处理">
+                          <option selected>保留消息队列</option>
+                          <option>保留后端场景</option>
+                          <option>跳过</option>
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><span class="cell-title">让你设计一个分布式 ID 发号器，怎么设计？</span></td>
+                      <td>后端场景</td>
+                      <td>后端系统设计</td>
+                      <td>
+                        <select class="select" aria-label="重复题处理">
+                          <option selected>保留后端场景</option>
+                          <option>保留后端系统设计</option>
+                          <option>跳过</option>
+                        </select>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pager">
+                <span class="pager-info">显示 4 / 13 组</span>
+                <button class="pager-btn" type="button" aria-label="下一页">›</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">图片转码</span>
+                <span class="card-sub">原始 webp / png 归档保留，答案中替换为 JPG 对象地址</span>
+              </div>
+              <div class="card-body">
+                <div class="meta-list">
+                  <img class="cat-thumb" src="../../output/images/1834107117591187457/XIv0VTeo_bwvJH5Bk8y_mianshiya.webp"
+                    alt="HashMap 结构图" />
+                  <img class="cat-thumb" src="../../output/images/1780933294435627010/Ttcue9B1_oxGD9BA4EX_mianshiya.webp"
+                    alt="菱形继承示意图" />
+                  <img class="cat-thumb" src="../../output/images/1780933294381101057/dAM5uNlt_hexin.drawio_mianshiya.webp"
+                    alt="核心结构图" />
+                  <span class="tag tag-success">188 张转码成功</span>
+                  <span class="tag tag-neutral">白底 · quality 85</span>
+                  <span class="tag tag-neutral">按文件头识别格式</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-body" style="display: flex; gap: 8px; align-items: center">
+                <span class="hint">导入以 source_question_id 幂等 upsert；重复执行不会产生重复题。</span>
+                <div style="margin-left: auto; display: flex; gap: 8px">
+                  <button class="btn" type="button" data-toast="已取消（演示）">取消</button>
+                  <button class="btn" type="button" data-toast="已仅导入有效题（演示）">
+                    仅导入有效题
+                  </button>
+                  <button class="btn btn-primary" type="button" data-toast="已开始导入（演示）">
+                    确认导入 295 题
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="assets/admin.js"></script>
+  </body>
+</html>

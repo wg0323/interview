@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>评论 / 纠错 · Java 面试题库后台</title>
+    <meta name="description" content="评论审核队列与按题目聚合的纠错处理，支持标记已修正或不采纳。" />
+    <link rel="stylesheet" href="assets/admin.css" />
+  </head>
+  <body data-page="comments" data-title="评论 / 纠错">
+    <div class="layout">
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main">
+        <header class="topbar" id="topbar"></header>
+        <main class="content">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">评论 / 纠错</h1>
+              <p class="page-desc">评论先审后发；纠错按题目聚合，优先处理待处理数量高的题</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn" type="button" data-toast="已按待处理数量排序">按待处理排序</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="tabs" data-tabs>
+              <button class="tab is-active" type="button" data-tab="moderation">
+                评论待审 <span class="tab-badge">7</span>
+              </button>
+              <button class="tab" type="button" data-tab="corrections">
+                纠错队列 <span class="tab-badge">23</span>
+              </button>
+            </div>
+
+            <div class="data-area" data-panel="moderation">
+              <div class="toolbar">
+                <input class="input search" type="search" placeholder="搜索评论内容或用户"
+                  aria-label="搜索评论" />
+                <select class="select" aria-label="命中原因">
+                  <option>全部命中</option>
+                  <option selected>敏感词命中</option>
+                  <option>用户举报</option>
+                  <option>频率异常</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>评论内容</th>
+                      <th>目标</th>
+                      <th>用户</th>
+                      <th>时间</th>
+                      <th>命中原因</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="cell-title">这答案写的是 JDK 7 吧，JDK 8 早就改尾插法了</span></td>
+                      <td>题目：HashMap 原理</td>
+                      <td>Coder_7</td>
+                      <td>2026-12-05 09:20</td>
+                      <td><span class="tag tag-warn">敏感词命中</span></td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-toast="已通过（演示）">通过</button>
+                          <button class="btn-text" type="button" data-modal="delete-modal">删除</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><span class="cell-title">你是不是傻，这种题都不会</span></td>
+                      <td>面经：某电商二面</td>
+                      <td>Anon_1024</td>
+                      <td>2026-12-05 08:55</td>
+                      <td><span class="tag tag-danger">用户举报 · 辱骂</span></td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-toast="已通过（演示）">通过</button>
+                          <button class="btn-text" type="button" data-modal="delete-modal">删除</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><span class="cell-title">补充：JDK 8 的 rehash 只看 hash 的高位，位置要么不变要么 +oldCap</span></td>
+                      <td>题目：HashMap 扩容</td>
+                      <td>Redis_Man</td>
+                      <td>2026-12-05 08:12</td>
+                      <td><span class="tag tag-neutral">待人工确认</span></td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-toast="已通过（演示）">通过</button>
+                          <button class="btn-text" type="button" data-toast="已标记风险（演示）">风险提示</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><span class="cell-title">加我微信 xxx，有全套面试题</span></td>
+                      <td>面经：字节一面</td>
+                      <td>Spam_01</td>
+                      <td>2026-12-04 23:40</td>
+                      <td><span class="tag tag-danger">用户举报 · 广告</span></td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-toast="已通过（演示）">通过</button>
+                          <button class="btn-text" type="button" data-modal="delete-modal">删除</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pager">
+                <span class="pager-info">待审 7 条</span>
+                <button class="pager-btn is-active" type="button">1</button>
+                <button class="pager-btn" type="button" aria-label="下一页">›</button>
+              </div>
+            </div>
+
+            <div class="data-area" data-panel="corrections" hidden>
+              <div class="toolbar">
+                <input class="input search" type="search" placeholder="搜索题目" aria-label="搜索题目" />
+                <select class="select" aria-label="纠错状态">
+                  <option>全部状态</option>
+                  <option selected>有待处理</option>
+                  <option>已修正</option>
+                  <option>不采纳</option>
+                </select>
+                <div class="toolbar-right">
+                  <span class="hint">按待处理数量降序</span>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>题目</th>
+                      <th>待处理</th>
+                      <th>已修正</th>
+                      <th>不采纳</th>
+                      <th>最近反馈</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="cell-title">说说 Java 中 HashMap 的原理？</span>
+                        <span class="cell-sub">Java 集合 · 更新时间 2026-12-05</span>
+                      </td>
+                      <td><span class="tag tag-warn">4</span></td>
+                      <td>2</td>
+                      <td>1</td>
+                      <td>2026-12-05 09:20</td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="correction-drawer">处理</button>
+                          <button class="btn-text" type="button" data-toast="已打开答案编辑（演示）">改答案</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell-title">为什么 Java 不支持多重继承？</span>
+                        <span class="cell-sub">Java 基础 · 更新时间 2026-12-05</span>
+                      </td>
+                      <td><span class="tag tag-warn">2</span></td>
+                      <td>0</td>
+                      <td>0</td>
+                      <td>2026-12-04 18:30</td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="correction-drawer">处理</button>
+                          <button class="btn-text" type="button" data-toast="已打开答案编辑（演示）">改答案</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell-title">MySQL 索引失效的常见场景有哪些？</span>
+                        <span class="cell-sub">MySQL · 更新时间 2026-12-03</span>
+                      </td>
+                      <td><span class="tag tag-warn">1</span></td>
+                      <td>3</td>
+                      <td>0</td>
+                      <td>2026-12-03 14:10</td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="correction-drawer">处理</button>
+                          <button class="btn-text" type="button" data-toast="已打开答案编辑（演示）">改答案</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell-title">Redis 持久化 RDB 和 AOF 的区别？</span>
+                        <span class="cell-sub">Redis · 更新时间 2026-12-02</span>
+                      </td>
+                      <td><span class="tag tag-neutral">0</span></td>
+                      <td>1</td>
+                      <td>2</td>
+                      <td>2026-12-02 10:05</td>
+                      <td>
+                        <div class="cell-actions">
+                          <button class="btn-text" type="button" data-drawer="correction-drawer">查看</button>
+                          <button class="btn-text" type="button" data-toast="已打开答案编辑（演示）">改答案</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="backdrop" id="backdrop"></div>
+
+    <aside class="drawer" id="correction-drawer" aria-labelledby="correction-title">
+      <div class="drawer-head">
+        <div>
+          <h2 class="drawer-title" id="correction-title">处理纠错</h2>
+          <div class="drawer-sub">HashMap 原理 · 待处理 4 条 · 最近 2026-12-05 09:20</div>
+        </div>
+        <button class="drawer-close" type="button" data-drawer-close aria-label="关闭">×</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <div class="detail-label">当前答案摘录</div>
+            <div class="detail-text">JDK 8 做了优化，如果同一个下标下的链表超过 8 个节点（且数组长度大于等于 64），
+就转成红黑树，查找速度从 O(n) 变成 O(logn)。</div>
+          </div>
+
+          <div class="detail-block">
+            <div class="detail-label">用户纠错 · 待处理</div>
+            <div class="detail-text">“超过 8 个节点”表述不准确，源码是链表长度达到 8（binCount ≥ 7）就尝试树化，
+不是超过 8。建议改成“达到 8”。</div>
+            <div class="meta-list" style="margin-top: 8px">
+              <span class="tag tag-accent">答案错误</span>
+              <span class="tag tag-neutral">用户 Coder_7</span>
+              <span class="tag tag-neutral">2026-12-05 09:20</span>
+            </div>
+          </div>
+
+          <div class="detail-block">
+            <div class="detail-label">其他待处理</div>
+            <div class="detail-text">1）补充 JDK 8 尾插法的说明（2 小时前）
+2）建议补一张扩容前后位置变化图（昨天）
+3）负载因子 0.75 的泊松分布依据可再展开（昨天）</div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="correction-note">处理备注（可选，仅后台）</label>
+            <textarea class="textarea" id="correction-note"
+              placeholder="例如：已修改阈值表述，并补充源码依据。"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-foot">
+        <button class="btn" type="button" data-drawer-close>稍后处理</button>
+        <button class="btn btn-danger" type="button" data-toast="已标记不采纳（演示）">不采纳</button>
+        <button class="btn btn-primary" type="button" data-toast="已标记已修正并通知（演示）">
+          标记已修正
+        </button>
+      </div>
+    </aside>
+
+    <div class="modal" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div class="modal-panel">
+        <h2 class="modal-head" id="delete-title">删除该评论？</h2>
+        <div class="modal-body">
+          <p class="state-desc">删除后评论不可恢复，作者会收到站内消息；如涉及违规，可同时限制发布权限。</p>
+          <div class="field">
+            <label class="label" for="delete-reason">处理说明</label>
+            <textarea class="textarea" id="delete-reason" placeholder="例如：辱骂内容，删除并警告一次。"></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" type="button" data-modal-close>取消</button>
+          <button class="btn btn-danger" type="button" data-modal-close
+            data-toast="已删除（演示）">确认删除</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="assets/admin.js"></script>
+  </body>
+</html>

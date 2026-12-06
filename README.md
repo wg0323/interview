@@ -53,16 +53,21 @@
 
 ```text
 interview/
-├── pom.xml          # parent：锁版本、-parameters、maven.test.skip
-├── common/          # 响应体、异常、常量、枚举、工具
-├── framework/       # Web、Security、Jackson、MyBatis-Plus、全局异常
-├── server/          # 启动类与业务模块；application.yml、logback-spring.xml
-├── db/              # 建表与初始化 SQL，人工执行
-├── docs/            # PRD、技术方案、静态原型、题库素材
-├── admin/           # 管理后台（M3 创建）
-├── miniapp/         # 小程序（M2 已创建）
-├── deploy/          # IK 安装说明、Nginx、环境变量样例
-└── README.md
+├── .vscode/                  # IDE 配置（本地）
+├── .gitignore
+├── README.md                 # 全仓库唯一根 README
+├── interview-parent/         # 后端 Maven 聚合根，mvn 在此执行
+│   ├── pom.xml               # parent：锁版本、-parameters、maven.test.skip
+│   ├── interview-common/     # 响应体、异常、常量、枚举、工具
+│   ├── interview-framework/  # Web、Security、Jackson、MyBatis-Plus、全局异常
+│   └── interview-server/     # 启动类与业务模块；application*.yml、logback-spring.xml
+├── interview-miniapp/        # uni-app 小程序
+├── interview-admin/          # 管理后台（M3 创建）
+├── assets/                   # 设计稿、静态稿、分类图等 UI 资源（mockups/）
+├── db/                       # 建表与初始化 SQL，人工执行
+├── deploy/                   # IK 安装说明、Nginx、环境变量样例
+├── docs/                     # PRD、技术方案、题库素材
+└── logs/                     # 运行日志（git 忽略）
 ```
 
 ## 环境要求
@@ -89,9 +94,11 @@ docker cp db/02_seed.sql mysql-8.0:/tmp/02_seed.sql
 docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/01_schema.sql"
 docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/02_seed.sql"
 
-# 3. 打包并启动（测试环境连接信息见 application.yml）
+# 3. 打包并启动（在 interview-parent 下执行打包）
+cd interview-parent
 mvn -DskipTests package
-java -Dfile.encoding=UTF-8 -jar server/target/interview-server-0.1.0-SNAPSHOT.jar
+cd ..
+java -Dfile.encoding=UTF-8 -jar interview-parent/interview-server/target/interview-server-0.1.0-SNAPSHOT.jar
 
 # 4. 健康检查
 curl http://localhost:8080/actuator/health
@@ -102,32 +109,33 @@ curl http://localhost:8080/actuator/health
 ### 题库导入（一次性）
 
 ```bash
-# 在 server 目录执行；root-dir 默认 ../docs/output
-java -Dfile.encoding=UTF-8 -jar target/interview-server-0.1.0-SNAPSHOT.jar \
+# 在 interview-parent 目录执行；root-dir 默认 ../docs/output（即仓库根 docs/output）
+cd interview-parent
+java -Dfile.encoding=UTF-8 -jar interview-server/target/interview-server-0.1.0-SNAPSHOT.jar \
   --spring.profiles.active=import
 
 # 只解析不写库
-java -Dfile.encoding=UTF-8 -jar target/interview-server-0.1.0-SNAPSHOT.jar \
+java -Dfile.encoding=UTF-8 -jar interview-server/target/interview-server-0.1.0-SNAPSHOT.jar \
   --spring.profiles.active=import --import.dry-run=true
 
 # 只跑一个题库
-java -Dfile.encoding=UTF-8 -jar target/interview-server-0.1.0-SNAPSHOT.jar \
+java -Dfile.encoding=UTF-8 -jar interview-server/target/interview-server-0.1.0-SNAPSHOT.jar \
   --spring.profiles.active=import --import.bank="Java 集合"
 ```
 
 ### 管理后台 / 小程序
 
-`miniapp/` 已创建：uni-app Vue3 + Vite + TypeScript，uview-plus 3.8.138，pnpm 通过 Corepack 在项目内固定。
+`interview-miniapp/` 已创建：uni-app Vue3 + Vite + TypeScript，uview-plus 3.8.138，pnpm 通过 Corepack 在项目内固定。
 
 ```bash
-cd miniapp
+cd interview-miniapp
 corepack pnpm install
 corepack pnpm dev:mp-weixin
 ```
 
-微信开发者工具导入 `miniapp/dist/dev/mp-weixin`，AppID 使用 `wxa4bcf3ff846e14d3`；开发阶段关闭“合法域名校验”，并确保后端 `8080` 与 MinIO `9000` 可访问。若开发者工具暂时拿不到 `wx.login` 的有效 code，可用 `--wechat.mock-enabled=true` 启动后端临时走 UI。
+微信开发者工具导入 `interview-miniapp/dist/dev/mp-weixin`，AppID 使用 `wxa4bcf3ff846e14d3`；开发阶段关闭“合法域名校验”，并确保后端 `8080` 与 MinIO `9000` 可访问。若开发者工具暂时拿不到 `wx.login` 的有效 code，可用 `--wechat.mock-enabled=true` 启动后端临时走 UI。
 
-`admin/` 仍属 M3，当前只有静态原型，见 `docs/mockups/admin/`。
+`interview-admin/` 仍属 M3，当前只有静态原型，见 `assets/mockups/admin/`。
 
 ## 配置说明
 
@@ -139,7 +147,7 @@ corepack pnpm dev:mp-weixin
 | `minio.endpoint` | MinIO 地址 | http://127.0.0.1:9000 |
 | `minio.access-key` / `secret-key` | MinIO 凭证 | admin / 12345678 |
 | `minio.bucket` | 题库图片 bucket | interview |
-| `wechat.appid` / `wechat.secret` | 小程序登录凭证，`mock-enabled=false` 时调用真实接口 | 本地联调值，上线前改为外部注入 |
+| `wechat.appid` / `WECHAT_SECRET` | AppID 公开；secret 只从环境变量注入，`mock-enabled=false` 时调用真实接口 | 不提交明文 secret |
 | `security.jwt.secret` | JWT 签名密钥，至少 32 字节 | 开发占位值，上线必须替换 |
 | `security.jwt.app-ttl` / `admin-ttl` | 小程序 / 后台令牌有效期 | 7d / 12h |
 | `idempotent.in-progress-ttl` / `completed-ttl` | 幂等处理中 / 重放窗口 | 30s / 24h |
@@ -150,8 +158,10 @@ corepack pnpm dev:mp-weixin
 ## 部署指南
 
 ```bash
+cd interview-parent
 mvn -DskipTests package
-java -Dfile.encoding=UTF-8 -jar server/target/interview-server-0.1.0-SNAPSHOT.jar
+cd ..
+java -Dfile.encoding=UTF-8 -jar interview-parent/interview-server/target/interview-server-0.1.0-SNAPSHOT.jar
 ```
 
 - 日志：`logs/interview.log`，按天 + 50MB 滚动，保留 30 天。
@@ -181,5 +191,5 @@ A: Redis 没有密码时不要在 `spring.data.redis` 下配置 `password`，空
 **Q: 9200 被 cpolar 占用？**
 A: 项目复用现有 `elasticsearch-7.12.1` 容器，9200 已由该容器监听；不要再启动第二个 ES。
 
-**Q: `mvn spring-boot:run` 在 server 目录报找不到 common/framework？**
-A: 先执行根目录 `mvn -DskipTests package`，或用 `java -jar` 启动打包产物。
+**Q: `mvn spring-boot:run` 在 interview-server 模块报找不到 interview-common/interview-framework？**
+A: 先在 `interview-parent/` 执行 `mvn -DskipTests package`，或用 `java -jar interview-parent/interview-server/target/interview-server-0.1.0-SNAPSHOT.jar` 启动打包产物。

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>题目详情 · Java 面试题库</title>
+  <meta name="description" content="查看 Java 面试题与 Markdown 参考答案（支持图片、表格、代码块），对答案纠错或补充，形成可追溯的修正记录。" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="assets/components.css" />
+</head>
+<body>
+  <div class="phone">
+    <header class="navbar navbar--sub">
+      <a class="nav-back" href="questions.html" aria-label="返回题库">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+      </a>
+      <h1 class="nav-title">题目详情</h1>
+      <div class="nav-right">
+        <span class="capsule" aria-hidden="true"><span class="capsule-dots">•••</span><span class="capsule-circle"></span></span>
+      </div>
+    </header>
+
+    <main class="screen screen--sub">
+      <div class="q-meta">
+        <span class="tag tag-primary">Java 基础</span>
+        <span class="tag tag-neutral">面向对象</span>
+        <span class="tag tag-warn">简单</span>
+        <span class="tag tag-accent">基础题</span>
+      </div>
+      <h1 class="q-title q-title--detail">为什么 Java 不支持多重继承？</h1>
+      <p class="meta-line mt-8">更新于 2026-12-05 · 答案可纠错</p>
+
+      <section class="section" aria-labelledby="answer-title">
+        <div class="section-head">
+          <h2 class="section-title" id="answer-title">参考答案</h2>
+          <span class="tag tag-neutral">非唯一标准答案</span>
+        </div>
+
+        <div class="md">
+          <h3>回答重点</h3>
+          <p>Java 不支持多继承，核心原因是<strong>菱形继承问题</strong>。Java 之父 James Gosling 吸取了 C++ 多继承带来的坑，直接在语言层面把这条路堵死了。</p>
+          <p>什么是菱形继承？假设类 A 有一个方法 <code>doSomething()</code>，B 和 C 都继承了 A 并各自重写，然后 D 同时继承 B 和 C。调用 <code>D.doSomething()</code> 时，该执行 B 还是 C 的版本？编译器没法替你做决定。</p>
+          <figure class="md-figure">
+            <img src="../output/images/1780933294435627010/Ttcue9B1_oxGD9BA4EX_mianshiya.webp" alt="菱形继承示意图：D 同时继承 B 和 C，doSomething 产生歧义" loading="lazy" />
+            <figcaption>菱形继承：B、C 重写同一方法，D 无法确定调用哪一份</figcaption>
+          </figure>
+          <div class="codeblock">
+            <button class="copy-btn" type="button" data-copy="代码已复制">复制</button>
+            <pre><code>// 假设 Java 支持多继承
+class A { void doSomething() { ... } }
+class B extends A { void doSomething() { ... } }
+class C extends A { void doSomething() { ... } }
+
+// Java 中非法：该用 B 的还是 C 的？
+class D extends B, C { }</code></pre>
+          </div>
+          <p>C++ 允许多继承，但歧义要程序员自己处理；Java 索性禁止类的多继承，用接口的多实现来满足“一个类具有多种行为”。</p>
+        </div>
+
+        <details class="answer-fold">
+          <summary>扩展知识 <span class="fold-meta">接口多实现 · default 冲突 · C++ 对比</span></summary>
+          <div class="details-body md">
+            <h4>为什么接口可以多实现</h4>
+            <p>Java 8 之前接口没有方法体，只有方法签名。实现多少个接口，最终都得在子类里写实现，自然不存在“该调谁”的歧义。</p>
+            <h4>Java 8 默认方法带来的新问题</h4>
+            <p><code>default</code> 方法让接口有了方法体，菱形继承的幽灵又出现了。Java 的处理方式是<strong>编译期强制子类重写</strong>；要复用某个父接口的实现，用 <code>B.super.doSomething()</code> 显式指定。</p>
+            <div class="codeblock">
+              <button class="copy-btn" type="button" data-copy="代码已复制">复制</button>
+              <pre><code>class D implements B, C {
+    @Override
+    public void doSomething() {
+        B.super.doSomething(); // 明确用 B 的版本
+    }
+}</code></pre>
+            </div>
+            <h4>和 C++ 多继承的对比</h4>
+            <div class="md-table">
+              <table>
+                <thead>
+                  <tr><th>特性</th><th>Java</th><th>C++</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>类多继承</td><td>不支持</td><td>支持</td></tr>
+                  <tr><td>接口 / 抽象类多实现</td><td>支持</td><td>支持</td></tr>
+                  <tr><td>菱形问题处理</td><td>编译期禁止或强制重写</td><td>虚继承，运行时开销</td></tr>
+                  <tr><td>学习成本</td><td>低</td><td>高</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="md-figure">
+              <img src="../output/images/1780933294435627010/XOi9isvG_Gucn3NLr3z_mianshiya.webp" alt="Java 与 C++ 处理菱形继承的对比图" loading="lazy" />
+              <figcaption>Java 选择编译期禁止或强制重写，C++ 用虚继承缓解</figcaption>
+            </figure>
+          </div>
+        </details>
+
+        <details class="answer-fold">
+          <summary>面试官追问 <span class="fold-meta">3 问</span></summary>
+          <div class="details-body md">
+            <h5>提问：需要一个类同时具有多个父类的功能，Java 里怎么实现？</h5>
+            <p>接口多实现加组合：把可复用逻辑封装成独立类，通过组合持有实例，再在接口方法里委托调用；或用抽象类做中间层；Java 8 之后也可以用接口 default 方法，但要处理好冲突。</p>
+            <h5>提问：接口的 default 方法和抽象类的普通方法有什么区别？</h5>
+            <p>最大的区别是状态。抽象类可以有实例变量，方法能读写这些状态；default 方法只能访问接口常量和其他方法，无法维护状态。需要共享状态的逻辑放抽象类，纯行为契约的默认实现放接口。</p>
+            <h5>提问：Kotlin 和 Scala 这些 JVM 语言是怎么处理多继承的？</h5>
+            <p>都用 Trait 或类似机制：Scala 的 Trait 按线性化顺序解析冲突，最后混入的优先；Kotlin 的接口默认实现遇到冲突强制显式重写。本质上都是在编译期解决歧义，不留给运行时。</p>
+          </div>
+        </details>
+      </section>
+
+      <div class="row mt-16">
+        <button class="btn btn-ghost btn-sm" type="button" data-scroll-to="comments">纠错 / 补充</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-modal-open="share-sheet">分享题目</button>
+      </div>
+
+      <section class="section" id="comments" aria-labelledby="comments-title">
+        <div class="section-head">
+          <h2 class="section-title" id="comments-title">纠错 / 补充</h2>
+          <span class="section-meta">3 条</span>
+        </div>
+        <div class="meta-line">
+          <span class="tag tag-warn">待处理 1</span>
+          <span class="tag tag-success">已修正 1</span>
+          <span class="tag tag-neutral">不采纳 1</span>
+        </div>
+
+        <div class="sheet-list sheet-list--pad mt-10">
+          <article class="comment">
+            <div class="comment-head">
+              <img class="avatar" src="assets/avatar-default.svg" alt="" />
+              <span class="comment-author">Coder_7</span>
+              <span class="comment-time">2026-11-30</span>
+              <span class="tag tag-warn">待处理</span>
+            </div>
+            <div class="comment-body">
+              <p>建议补一句：Java 8 引入 default 方法后，接口多实现同样会出现菱形冲突，只是处理方式改成了编译期强制重写。</p>
+              <div class="meta-line"><span class="tag tag-accent">补充</span></div>
+            </div>
+          </article>
+
+          <article class="comment">
+            <div class="comment-head">
+              <img class="avatar" src="assets/avatar-default.svg" alt="" />
+              <span class="comment-author">Redis_Man</span>
+              <span class="comment-time">2026-11-29</span>
+              <span class="tag tag-success">已修正</span>
+            </div>
+            <div class="comment-body">
+              <p>补充：C++ 的虚继承只能缓解菱形继承，访问虚基类成员要多一次间接寻址，运行时是有开销的。</p>
+              <div class="meta-line"><span class="tag tag-primary">补充</span></div>
+              <div class="reply">管理员：已补充到扩展知识，感谢。</div>
+            </div>
+          </article>
+
+          <article class="comment">
+            <div class="comment-head">
+              <img class="avatar" src="assets/avatar-default.svg" alt="" />
+              <span class="comment-author">Java_New</span>
+              <span class="comment-time">2026-11-28</span>
+              <span class="tag tag-neutral">不采纳</span>
+            </div>
+            <div class="comment-body">
+              <p>能不能把 C++ 虚继承的底层对象布局也展开？</p>
+              <div class="meta-line"><span class="tag tag-neutral">其他</span></div>
+              <p class="hint">管理员：答案按面试场景取舍，暂不展开，可在追问中补充。</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="composer-title">
+        <div class="section-head">
+          <h2 class="section-title" id="composer-title">写下你的纠错</h2>
+        </div>
+        <div class="banner banner-info" data-bind-banner>
+          <span>发布纠错前需绑定手机号。</span>
+          <button class="link" type="button" data-modal-open="bind-phone">去绑定</button>
+        </div>
+        <div class="stack modal-body">
+          <div class="chip-row" data-chip-group="correction-type" role="group" aria-label="纠错类型">
+            <button class="chip is-active" type="button" data-chip>答案错误</button>
+            <button class="chip" type="button" data-chip>内容过时</button>
+            <button class="chip" type="button" data-chip>补充</button>
+            <button class="chip" type="button" data-chip>其他</button>
+          </div>
+          <textarea class="textarea" placeholder="具体哪里有问题？建议附上依据或补充内容。" aria-label="纠错内容"></textarea>
+          <button class="btn btn-primary btn-block" type="button" data-modal-open="bind-phone">提交纠错</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="share-sheet">
+    <div class="modal-overlay"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="share-title">
+      <div class="sheet-handle"></div>
+      <h2 class="modal-title" id="share-title">分享题目</h2>
+      <p class="modal-text">把这道题发给正在准备面试的朋友。</p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" data-share-option="已打开微信分享">发送给微信好友</button>
+        <button class="btn btn-ghost" type="button" data-share-option="题目链接已复制">复制题目链接</button>
+        <button class="btn btn-text" type="button" data-modal-close>取消</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="bind-phone">
+    <div class="modal-overlay"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="bind-title">
+      <div class="sheet-handle"></div>
+      <h2 class="modal-title" id="bind-title">绑定手机号</h2>
+      <p class="modal-text">发布面经、评论或纠错前需绑定手机号；浏览题库与生成题单不受影响。</p>
+      <form class="modal-body" id="bind-phone-form">
+        <button class="btn btn-primary btn-block" type="submit">微信手机号快捷验证</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="image-viewer">
+    <div class="modal-overlay"></div>
+    <div class="image-viewer" role="dialog" aria-modal="true" aria-label="查看大图">
+      <img id="image-viewer-img" src="" alt="" />
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="assets/app.js"></script>
+</body>
+</html>
