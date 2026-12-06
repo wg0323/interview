@@ -1,0 +1,15 @@
+spring:
+  main:
+    web-application-type: none
+  autoconfigure:
+    exclude:
+      - com.github.xiaoymin.knife4j.spring.configuration.Knife4jAutoConfiguration
+
+import:
+  root-dir: ../docs/output
+  bank: ""
+  dry-run: false
+
+logging:
+  level:
+    com.javainterview.tools: INFO

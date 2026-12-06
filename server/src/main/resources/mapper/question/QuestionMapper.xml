@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.javainterview.question.mapper.QuestionMapper">
+
+    <resultMap id="categoryQuestionCountMap"
+               type="com.javainterview.question.dto.CategoryQuestionCountDTO">
+        <result column="category_id" property="categoryId"/>
+        <result column="question_count" property="questionCount"/>
+    </resultMap>
+
+    <select id="countPublishedByCategory" resultMap="categoryQuestionCountMap">
+        SELECT category_id, COUNT(*) AS question_count
+        FROM question
+        WHERE is_deleted = 0
+          AND status = 1
+        GROUP BY category_id
+    </select>
+
+</mapper>

@@ -1,0 +1,85 @@
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: interview-server
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/interview?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: root
+    password: 123456
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      database: 0
+      timeout: 3s
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.javainterview
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+  global-config:
+    banner: false
+    db-config:
+      id-type: assign_id
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+minio:
+  endpoint: http://127.0.0.1:9000
+  access-key: admin
+  secret-key: 12345678
+  bucket: interview
+  public-base-url: http://127.0.0.1:9000/interview
+
+security:
+  jwt:
+    issuer: interview
+    # 开发占位密钥，生产必须由外部配置覆盖
+    secret: interview-dev-only-secret-key-please-change-2026
+    app-ttl: 7d
+    admin-ttl: 12h
+
+idempotent:
+  min-key-length: 8
+  max-key-length: 128
+  in-progress-ttl: 30s
+  completed-ttl: 24h
+  max-result-bytes: 262144
+
+wechat:
+  mock-enabled: true
+  appid: ""
+  secret: ""
+
+knife4j:
+  enable: true
+  production: false
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  packages-to-scan: com.javainterview
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

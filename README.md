@@ -1,0 +1,171 @@
+# Java 面试题库
+
+> 面向 Java 后端求职者的公益题库工具，提供分类题库、Markdown 参考答案、模拟题单与真实面经；微信小程序 + 管理后台 + Spring Boot 后端。
+
+## 📋 目录
+
+- [项目简介](#项目简介)
+- [技术栈](#技术栈)
+- [项目结构](#项目结构)
+- [环境要求](#环境要求)
+- [快速开始](#快速开始)
+- [配置说明](#配置说明)
+- [部署指南](#部署指南)
+- [API 文档](#api-文档)
+- [常见问题](#常见问题)
+
+## 项目简介
+
+题库内容已抓取并整理为 15 个分类、297 道题、188 张答案图片，答案统一为 Markdown。产品只做浏览、搜索、题单与面经，不做会员、支付与 AI 生成。
+
+### 核心功能
+
+- [x] 后端四模块骨架：parent + common + framework + server
+- [x] 统一响应体、业务异常、全局异常处理、Long 转字符串、分页插件
+- [x] Spring Security + JWT 双入口：管理员登录、小程序静默登录（M1 为 mock）、Redis 白名单可撤销
+- [x] 题库导入：297 题处理、284 题入库、188 张图片转 JPG 入 MinIO
+- [x] 分类与题目只读接口（`/api/app/**`），后台分类/题目 CRUD 与标签查询（`/api/admin/**`）
+- [x] 写接口幂等（`Idempotency-Key` + `Content-Digest`）与 Knife4j 注解
+- [ ] 小程序：首页、分类、题库、搜索、题目详情、题单、面经、我的
+- [ ] 管理后台：题目、分类、面经审核、评论/纠错、举报、用户、导入、设置
+- [ ] 搜索：Elasticsearch 7.12.1 + IK，Outbox 同步与别名重建
+
+## 技术栈
+
+| 分类 | 技术 | 版本 |
+| ---- | ---- | ---- |
+| 运行环境 | JDK | 17.0.21.1 |
+| 构建 | Maven | 3.9.8 |
+| 后端框架 | Spring Boot | 3.5.16 |
+| 安全 | Spring Security / jjwt | 6.5.11 / 0.13.0 |
+| ORM | MyBatis-Plus | 3.5.19 |
+| API 文档 | Knife4j（com.baizhukui fork） | 5.9.2 |
+| 数据库 | MySQL | 8.0.37 |
+| 缓存 | Redis / Redisson | 8.6.3 / 3.52.0 |
+| 搜索 | Elasticsearch + IK | 7.12.1 + 7.12.1 |
+| 对象存储 | MinIO（Java SDK） | 8.6.0 |
+| 图片转码 | TwelveMonkeys imageio-webp | 3.15.3 |
+| 管理后台 | Vue 3 + Vite + TypeScript + Element Plus | Element Plus 2.14.x |
+| 小程序 | uni-app Vue3 + TypeScript + uview-plus | uview-plus 3.8.138 |
+
+## 项目结构
+
+```text
+interview/
+├── pom.xml          # parent：锁版本、-parameters、maven.test.skip
+├── common/          # 响应体、异常、常量、枚举、工具
+├── framework/       # Web、Security、Jackson、MyBatis-Plus、全局异常
+├── server/          # 启动类与业务模块；application.yml、logback-spring.xml
+├── db/              # 建表与初始化 SQL，人工执行
+├── docs/            # PRD、技术方案、静态原型、题库素材
+├── admin/           # 管理后台（M3 创建）
+├── miniapp/         # 小程序（M2 创建）
+├── deploy/          # IK 安装说明、Nginx、环境变量样例
+└── README.md
+```
+
+## 环境要求
+
+- JDK 17（实测 17.0.21.1）
+- Maven 3.9.x
+- MySQL 8.0.37（容器 `mysql-8.0`，3306）
+- Redis 8.6.3（容器 `redis-8.6.3`，6379，当前无密码）
+- MinIO（容器 `minio`，9000/9001）
+- Elasticsearch 7.12.1 + IK 7.12.1（容器 `elasticsearch-7.12.1`，9200）
+- Node.js 22 + Corepack（M2 起使用 pnpm）
+
+## 快速开始
+
+### 后端启动
+
+```bash
+# 1. 创建数据库（一次）
+docker exec mysql-8.0 mysql -uroot -p123456 -e "CREATE DATABASE IF NOT EXISTS interview DEFAULT CHARACTER SET utf8mb4"
+
+# 2. 导入建表与种子数据（一次；管理员初始账号 admin / 123456）
+docker cp db/01_schema.sql mysql-8.0:/tmp/01_schema.sql
+docker cp db/02_seed.sql mysql-8.0:/tmp/02_seed.sql
+docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/01_schema.sql"
+docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/02_seed.sql"
+
+# 3. 打包并启动（测试环境连接信息见 application.yml）
+mvn -DskipTests package
+java -Dfile.encoding=UTF-8 -jar server/target/interview-server-0.1.0-SNAPSHOT.jar
+
+# 4. 健康检查
+curl http://localhost:8080/actuator/health
+```
+
+数据库脚本在 `db/`，人工执行，不引入 Flyway/Liquibase。
+
+### 题库导入（一次性）
+
+```bash
+# 在 server 目录执行；root-dir 默认 ../docs/output
+java -Dfile.encoding=UTF-8 -jar target/interview-server-0.1.0-SNAPSHOT.jar \
+  --spring.profiles.active=import
+
+# 只解析不写库
+java -Dfile.encoding=UTF-8 -jar target/interview-server-0.1.0-SNAPSHOT.jar \
+  --spring.profiles.active=import --import.dry-run=true
+
+# 只跑一个题库
+java -Dfile.encoding=UTF-8 -jar target/interview-server-0.1.0-SNAPSHOT.jar \
+  --spring.profiles.active=import --import.bank="Java 集合"
+```
+
+### 管理后台 / 小程序
+
+分别在 `admin/`、`miniapp/` 创建后按各自 README 启动；当前仅有静态原型，见 `docs/mockups/`。
+
+## 配置说明
+
+| 配置项 | 说明 | 测试环境值 |
+| ---- | ---- | ---- |
+| `spring.datasource.url` | MySQL 连接 | `jdbc:mysql://127.0.0.1:3306/interview` |
+| `spring.datasource.username` / `password` | MySQL 账号 | root / 123456 |
+| `spring.data.redis.host` / `port` | Redis 地址，本地无密码 | 127.0.0.1 / 6379 |
+| `minio.endpoint` | MinIO 地址 | http://127.0.0.1:9000 |
+| `minio.access-key` / `secret-key` | MinIO 凭证 | admin / 12345678 |
+| `minio.bucket` | 题库图片 bucket | interview |
+| `security.jwt.secret` | JWT 签名密钥，至少 32 字节 | 开发占位值，上线必须替换 |
+| `security.jwt.app-ttl` / `admin-ttl` | 小程序 / 后台令牌有效期 | 7d / 12h |
+| `idempotent.in-progress-ttl` / `completed-ttl` | 幂等处理中 / 重放窗口 | 30s / 24h |
+| `server.port` | 后端端口 | 8080 |
+
+测试环境的账号密码直接写在 `application.yml`；上线前必须替换为外部配置，不提交生产密码。
+
+## 部署指南
+
+```bash
+mvn -DskipTests package
+java -Dfile.encoding=UTF-8 -jar server/target/interview-server-0.1.0-SNAPSHOT.jar
+```
+
+- 日志：`logs/interview.log`，按天 + 50MB 滚动，保留 30 天。
+- 生产环境将 `knife4j.production` 设为 `true`，关闭文档裸奔。
+- Nginx、备份与 IK 重装步骤见 `deploy/`。
+
+## API 文档
+
+启动后访问 `http://localhost:8080/doc.html`（Knife4j / OpenAPI3）。
+
+- 管理后台：`POST /api/admin/auth/login`（初始账号 `admin` / `123456`）取 `accessToken`，后续请求带 `Authorization: Bearer <token>`。
+- 小程序：`POST /api/app/auth/login`，M1 使用 mock 微信客户端，任意 `code` 均可登录。
+- 只读接口 `/api/app/categories`、`/api/app/questions` 免登录；`/api/admin/**` 需管理员令牌，小程序令牌访问返回 403。
+- 业务写接口（POST/PUT/PATCH）必须带 `Idempotency-Key`（8~128 位 `[A-Za-z0-9_-]`）与 `Content-Digest: sha-256=:<base64>:`；同 key 同内容重放返回首次结果，内容变化返回 422。
+- 令牌白名单存 Redis，`POST /api/app/auth/logout`、`POST /api/admin/auth/logout` 可立即撤销当前令牌。
+
+## 常见问题
+
+**Q: 启动报 `Port 8080 was already in use`，但 `netstat` 看不到进程？**
+A: Windows/Hyper-V 可能把 8080 划入保留端口段（`netsh interface ipv4 show excludedportrange protocol=tcp`）。不改全局配置时，用 `--server.port=18080` 启动即可。
+
+**Q: 启动报 `AUTH called without any password configured`？**
+A: Redis 没有密码时不要在 `spring.data.redis` 下配置 `password`，空字符串也会触发 AUTH。
+
+**Q: 9200 被 cpolar 占用？**
+A: 项目复用现有 `elasticsearch-7.12.1` 容器，9200 已由该容器监听；不要再启动第二个 ES。
+
+**Q: `mvn spring-boot:run` 在 server 目录报找不到 common/framework？**
+A: 先执行根目录 `mvn -DskipTests package`，或用 `java -jar` 启动打包产物。
