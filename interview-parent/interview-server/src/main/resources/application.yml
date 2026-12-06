@@ -80,6 +80,21 @@ wechat:
   appid: wxa4bcf3ff846e14d3
   secret: ${WECHAT_SECRET:}
 
+phone:
+  crypto:
+    # 开发占位密钥，生产必须由环境变量覆盖；AES 为 32 字节 base64，HMAC 为任意长字符串
+    aes-key: ${PHONE_AES_KEY:ZGV2LXBob25lLWFlcy1rZXktMDEyMzQ1Njc4OWFiY2Q=}
+    hmac-key: ${PHONE_HMAC_KEY:dev-phone-hmac-key-0123456789abcdef}
+
+sms:
+  # mock 模式不真正发短信，验证码固定为 mock-code 并写日志
+  mock-enabled: true
+  mock-code: "123456"
+  code-ttl: 5m
+  resend-interval: 60s
+  daily-limit: 5
+
+
 knife4j:
   enable: true
   production: false

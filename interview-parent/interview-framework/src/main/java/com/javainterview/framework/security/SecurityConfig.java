@@ -55,6 +55,11 @@ public class SecurityConfig {
                                 "/api/app/categories/**",
                                 "/api/app/questions",
                                 "/api/app/questions/**",
+                                "/api/app/papers/**",
+                                "/api/app/experiences",
+                                "/api/app/experiences/**",
+                                "/api/app/tags",
+                                "/api/app/comments",
                                 "/api/app/search",
                                 "/api/app/search/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

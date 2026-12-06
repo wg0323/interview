@@ -59,4 +59,14 @@ public class AppAuthServiceImpl implements AppAuthService {
             tokenStore.remove(loginUser.tokenId());
         }
     }
+
+    @Override
+    public void deactivateAccount() {
+        LoginUser loginUser = currentUserProvider.getLoginUser();
+        if (loginUser == null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED.getCode(), "未登录");
+        }
+        appUserService.deactivate(loginUser.id());
+        tokenStore.remove(loginUser.tokenId());
+    }
 }

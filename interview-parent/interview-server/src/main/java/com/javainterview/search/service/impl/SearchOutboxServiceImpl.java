@@ -5,7 +5,9 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.javainterview.search.constant.SearchOutboxConstant;
+import com.javainterview.search.converter.ExperienceDocumentConverter;
 import com.javainterview.search.converter.QuestionDocumentConverter;
+import com.javainterview.search.dto.ExperienceDocumentDTO;
 import com.javainterview.search.dto.QuestionDocumentDTO;
 import com.javainterview.search.entity.SearchOutbox;
 import com.javainterview.search.mapper.SearchOutboxMapper;
@@ -34,6 +36,20 @@ public class SearchOutboxServiceImpl extends ServiceImpl<SearchOutboxMapper, Sea
                     QuestionDocumentConverter.toPayload(document)));
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("搜索文档序列化失败", exception);
+        }
+        save(outbox);
+    }
+
+    @Override
+    public void upsertExperience(ExperienceDocumentDTO document) {
+        removeByAggregate(SearchOutboxConstant.AGGREGATE_EXPERIENCE, document.getId());
+        SearchOutbox outbox = newOutbox(SearchOutboxConstant.AGGREGATE_EXPERIENCE,
+                document.getId(), SearchOutboxConstant.OPERATION_UPSERT);
+        try {
+            outbox.setPayloadJson(objectMapper.writeValueAsString(
+                    ExperienceDocumentConverter.toPayload(document)));
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("面经搜索文档序列化失败", exception);
         }
         save(outbox);
     }

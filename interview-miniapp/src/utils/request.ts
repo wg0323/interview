@@ -32,7 +32,7 @@ interface ResultBody<T> {
 }
 
 function isAuthPath(url: string): boolean {
-  return url.startsWith('/api/app/auth/')
+  return url === '/api/app/auth/login' || url === '/api/app/auth/logout'
 }
 
 function isBusinessWrite(method: HttpMethod, url: string): boolean {
@@ -138,4 +138,8 @@ export function put<T>(
   idempotencyKey?: string,
 ): Promise<T> {
   return request<T>({ url, method: 'PUT', data, idempotencyKey })
+}
+
+export function del<T>(url: string): Promise<T> {
+  return request<T>({ url, method: 'DELETE' })
 }

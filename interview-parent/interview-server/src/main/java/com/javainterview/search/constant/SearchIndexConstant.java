@@ -7,7 +7,7 @@ public final class SearchIndexConstant {
 
     public static final String QUESTION_INDEX = "question_v1";
     public static final String QUESTION_ALIAS = "question";
-    public static final String EXPERIENCE_INDEX = "experience_v1";
+    public static final String EXPERIENCE_INDEX = "experience_v2";
     public static final String EXPERIENCE_ALIAS = "experience";
 
     private SearchIndexConstant() {

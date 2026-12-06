@@ -10,8 +10,15 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 @MapperScan({
         "com.javainterview.admin.mapper",
+        "com.javainterview.audit.mapper",
         "com.javainterview.category.mapper",
+        "com.javainterview.comment.mapper",
+        "com.javainterview.content.mapper",
+        "com.javainterview.experience.mapper",
+        "com.javainterview.notification.mapper",
+        "com.javainterview.paper.mapper",
         "com.javainterview.question.mapper",
+        "com.javainterview.report.mapper",
         "com.javainterview.search.mapper",
         "com.javainterview.user.mapper"
 })

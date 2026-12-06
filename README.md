@@ -28,7 +28,14 @@
 - [x] 写接口幂等（`Idempotency-Key` + `Content-Digest`）与 Knife4j 注解
 - [x] 搜索：Elasticsearch 7.12.1 + IK，`search_outbox` 同步、别名与 `/api/app/search`（后台重建后置 M4）
 - [x] 上传：`StorageService` + 头像/分类图 presign、头像绑定与大小/归属校验
-- [ ] 小程序：M2 已完成首页、分类、题库、搜索、题目详情与 8 个 M3 页面壳；互动接口待 M3
+- [x] 小程序账号能力：手机号绑定/换绑（短信 mock）、昵称修改、账号注销
+- [x] 题单：随机生成 5/10/20 题、快照落库、复制与分享；生成需登录，分享页免登录
+- [x] 面经：列表/详情/发布/点赞/删除，先审后发；后台审核通过/驳回/下架并写审计日志
+- [x] 评论与纠错：题目纠错四类 + 已修正/不采纳闭环、面经评论与一级回复、删除级联；后台审核、风险标记与纠错聚合
+- [x] 通知与举报：评论回复/审核/纠错/举报四类站内消息、未读角标与全部已读；面经与评论举报，违法违规即隐藏，处置可处罚并通知举报人
+- [x] 后台管理 API：题目/分类 CRUD、面经审核、评论审核与纠错、举报处置、用户检索与处罚、操作日志、敏感词维护
+- [ ] 小程序：消息页与举报入口已接；剩余为管理后台 UI（M3-7）与真机验收
+- [ ] 管理后台 UI：静态稿已完成（10 页、`typecheck` 与 `build` 通过），待效果图确认后接 `/api/admin`
 - [ ] 管理后台：题目、分类、面经审核、评论/纠错、举报、用户、导入、设置
 
 ## 技术栈
@@ -94,17 +101,21 @@ docker cp db/02_seed.sql mysql-8.0:/tmp/02_seed.sql
 docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/01_schema.sql"
 docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/02_seed.sql"
 
-# 3. 打包并启动（在 interview-parent 下执行打包）
+# 3. 执行 M3 增量脚本（一次，只增不改）
+docker cp db/03_m3_ddl.sql mysql-8.0:/tmp/03_m3_ddl.sql
+docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/03_m3_ddl.sql"
+
+# 4. 打包并启动（在 interview-parent 下执行打包）
 cd interview-parent
 mvn -DskipTests package
 cd ..
 java -Dfile.encoding=UTF-8 -jar interview-parent/interview-server/target/interview-server-0.1.0-SNAPSHOT.jar
 
-# 4. 健康检查
+# 5. 健康检查
 curl http://localhost:8080/actuator/health
 ```
 
-数据库脚本在 `db/`，人工执行，不引入 Flyway/Liquibase。
+数据库脚本在 `db/`，按 `01_schema.sql` → `02_seed.sql` → `03_m3_ddl.sql` 顺序人工执行，不引入 Flyway/Liquibase。
 
 ### 题库导入（一次性）
 
@@ -150,6 +161,9 @@ corepack pnpm dev:mp-weixin
 | `wechat.appid` / `WECHAT_SECRET` | AppID 公开；secret 只从环境变量注入，`mock-enabled=false` 时调用真实接口 | 不提交明文 secret |
 | `security.jwt.secret` | JWT 签名密钥，至少 32 字节 | 开发占位值，上线必须替换 |
 | `security.jwt.app-ttl` / `admin-ttl` | 小程序 / 后台令牌有效期 | 7d / 12h |
+| `phone.crypto.aes-key` / `hmac-key` | 手机号 AES-256-GCM 密钥与 HMAC 密钥，生产由 `PHONE_AES_KEY`、`PHONE_HMAC_KEY` 覆盖 | 开发占位值，上线必须替换 |
+| `sms.mock-enabled` / `mock-code` | 换绑验证码是否走 mock 与固定验证码 | true / 123456 |
+| `sms.code-ttl` / `resend-interval` / `daily-limit` | 验证码有效期、发送冷却与每日上限 | 5m / 60s / 5 |
 | `idempotent.in-progress-ttl` / `completed-ttl` | 幂等处理中 / 重放窗口 | 30s / 24h |
 | `server.port` | 后端端口 | 8080 |
 
@@ -174,9 +188,22 @@ java -Dfile.encoding=UTF-8 -jar interview-parent/interview-server/target/intervi
 
 - 管理后台：`POST /api/admin/auth/login`（初始账号 `admin` / `123456`）取 `accessToken`，后续请求带 `Authorization: Bearer <token>`。
 - 小程序：`POST /api/app/auth/login`，服务端调用微信 `jscode2session` 换取 openid；`code` 由 `wx.login` 生成，本地联调需微信开发者工具提供有效 code。
-- 只读接口 `/api/app/categories`、`/api/app/questions`、`/api/app/search` 免登录；`/api/admin/**` 需管理员令牌，小程序令牌访问返回 403。
+- 只读接口 `/api/app/categories`、`/api/app/questions`、`/api/app/search`、`/api/app/papers/{id}`、`/api/app/experiences`、`/api/app/tags` 免登录；`/api/admin/**` 需管理员令牌，小程序令牌访问返回 403。
 - 搜索：`GET /api/app/search?keyword=&type=question|experience&pageNo&pageSize`，走 ES 别名 `question` / `experience`；ES 不可用返回 HTTP 503，不回退 LIKE 查询。
+- 题单：`POST /api/app/papers` 生成（需登录，`{categoryIds, count}`，每小时最多 10 次）；`GET /api/app/papers/{id}` 免登录查看，分享卡片可直接打开；题目下架后条目标记 `offline`。
+- 面经：`GET /api/app/experiences`（免登录，`sort=latest|hot`、`tagId`）与 `GET /api/app/experiences/{id}`；发布 `POST /api/app/experiences`（需绑定手机号，先审后发）、编辑 `PUT`、删除 `DELETE`、点赞 `POST|DELETE /{id}/like`；`GET /api/app/me/experiences` 查本人面经与驳回原因。
+- 后台面经：`GET /api/admin/experiences?status=`、`GET /api/admin/experiences/{id}`、`POST /{id}/approve|reject|offline`，动作写 `audit_log`；面经 ES 索引为 `experience_v2`，别名 `experience`。
+- 评论/纠错：`GET /api/app/comments?targetType=1|2&targetId=` 免登录；`POST /api/app/comments` 需绑定手机号，题目评论必填 `correctionType`（1 答案错误 / 2 内容过时 / 3 补充 / 4 其他），机审通过直接发布、命中转待审；`DELETE /api/app/comments/{id}` 删除自己评论，一级评论删除时回复一并隐藏；`GET /api/app/me/comments` 查我的评论与处理状态。
+- 后台评论：`GET /api/admin/comments?status=&targetType=`、`POST /api/admin/comments/{id}/moderate`（approve/delete/risk）、`POST /{id}/correction`（1 已修正 / 2 不采纳）、`GET /api/admin/corrections`（按题目聚合待处理纠错）。
+- 我的消息：`GET /api/app/me/messages?unreadOnly=&pageNo=&pageSize=`、`POST /api/app/me/messages/read-all`；`GET /api/app/me` 返回 `unreadMessageCount` 供角标使用。
+- 举报：`POST /api/app/reports`（`{targetType, targetId, reasonType, reasonText}`，同用户同内容 24 小时限一次，`reasonType=6` 违法违规提交即隐藏）；后台 `GET /api/admin/reports?status=`、`POST /{id}/handle`（dispose/reject，可 `hideTarget` 与 `punishType`，结果通知举报人并写审计日志）。
+- 后台用户：`GET /api/admin/users?keyword=&status=`（昵称模糊或手机号后四位）、`GET /api/admin/users/{id}`（含面经/评论数）、`POST /{id}/punish`（warn / mute7 / mute30 / muteForever / ban / unban）。
+- 操作日志：`GET /api/admin/audit-logs?adminId=&action=&targetType=&targetId=`，返回管理员用户名与详情 JSON。
+- 敏感词：`GET /api/admin/sensitive-words?keyword=&status=`、`POST`、`PUT /{id}`、`DELETE /{id}`；改动立即刷新内存词库，命中后内容转人工待审。
+- 标签：`GET /api/app/tags` 免登录，题库筛选与面经发布共用。
 - 头像上传：`POST /api/app/me/avatar/presign` 取 MinIO 预签名 PUT 地址，上传后 `POST /api/app/me/avatar` 绑定；分类图预签名走 `POST /api/admin/storage/category/presign`，再通过分类编辑接口写入 `imageUrl`。
+- 我的：`GET /api/app/me` 取资料（手机号只返回后四位）、`PUT /api/app/me` 改昵称、`DELETE /api/app/me` 注销账号（匿名化并撤销令牌）。
+- 手机号：首次绑定 `POST /api/app/auth/phone`（微信手机号快速验证组件的 code）；换绑先 `POST /api/app/me/phone/code` 发验证码，再 `POST /api/app/me/phone` 校验换绑。mock 模式下验证码固定为 `123456`。
 - 业务写接口（POST/PUT/PATCH）必须带 `Idempotency-Key`（8~128 位 `[A-Za-z0-9_-]`）与 `Content-Digest: sha-256=:<base64>:`；同 key 同内容重放返回首次结果，内容变化返回 422。
 - 令牌白名单存 Redis，`POST /api/app/auth/logout`、`POST /api/admin/auth/logout` 可立即撤销当前令牌。
 

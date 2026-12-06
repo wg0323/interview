@@ -34,6 +34,7 @@ import com.javainterview.search.constant.SearchOutboxConstant;
 import com.javainterview.search.dto.QuestionDocumentDTO;
 import com.javainterview.search.service.SearchOutboxService;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -105,6 +106,16 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question>
                 category == null ? "" : category.getName(),
                 tagsOf(id),
                 answer == null ? "" : answer.getAnswerMd());
+    }
+
+    @Override
+    public List<Question> listPublishedForPaper(Collection<Long> categoryIds) {
+        return lambdaQuery()
+                .select(Question::getId, Question::getCategoryId, Question::getTitle,
+                        Question::getDifficulty)
+                .eq(Question::getStatus, QuestionStatus.PUBLISHED)
+                .in(Question::getCategoryId, categoryIds)
+                .list();
     }
 
     @Override

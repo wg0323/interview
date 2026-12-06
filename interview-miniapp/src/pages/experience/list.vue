@@ -8,21 +8,40 @@
     <view class="section-head mt-24">
       <text class="section-title">面经</text>
       <view class="tabs">
-        <text class="tab" :class="{ 'tab--active': activeSort === 'latest' }" @tap="switchSort('latest')">
+        <text class="tab" :class="{ 'tab--active': sort === 'latest' }" @tap="switchSort('latest')">
           最新
         </text>
-        <text class="tab" :class="{ 'tab--active': activeSort === 'hot' }" @tap="switchSort('hot')">
+        <text class="tab" :class="{ 'tab--active': sort === 'hot' }" @tap="switchSort('hot')">
           热门
         </text>
       </view>
     </view>
 
+    <view v-if="loading && items.length === 0" class="state-text">加载中…</view>
     <EmptyState
-      title="暂无面经"
-      description="面经发布与浏览将在 M3 开放；你可以先浏览题库。"
-      action-text="去题库"
-      @action="goQuestions"
+      v-else-if="error"
+      title="面经加载失败"
+      :description="error"
+      action-text="重新加载"
+      @action="reload"
     />
+    <EmptyState
+      v-else-if="items.length === 0"
+      title="暂无面经"
+      description="成为第一个分享面经的人。"
+      action-text="发布面经"
+      @action="goPublish"
+    />
+    <view v-else class="list">
+      <ExperienceCard
+        v-for="item in items"
+        :key="item.id"
+        :item="item"
+        @tap="openDetail"
+      />
+      <text v-if="loadingMore" class="state-text">加载中…</text>
+      <text v-else-if="finished" class="state-text">没有更多了</text>
+    </view>
 
     <view class="fab" @tap="goPublish">
       <text class="fab__plus">+</text>
@@ -31,23 +50,92 @@
 </template>
 
 <script setup lang="ts">
+import { listExperiences } from '@/api/experience.api'
 import EmptyState from '@/components/EmptyState/EmptyState.vue'
-import { navigate, switchTab } from '@/utils/uni'
+import ExperienceCard from '@/components/ExperienceCard/ExperienceCard.vue'
+import type { ExperienceCardItem } from '@/types/api'
+import { navigate, toast } from '@/utils/uni'
+import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 
-const activeSort = ref<'latest' | 'hot'>('latest')
+const sort = ref<'latest' | 'hot'>('latest')
+const items = ref<ExperienceCardItem[]>([])
+const pageNo = ref(1)
+const pageSize = 10
+const loading = ref(false)
+const loadingMore = ref(false)
+const finished = ref(false)
+const error = ref('')
 
-function switchSort(value: 'latest' | 'hot'): void {
-  activeSort.value = value
+async function load(reset = false): Promise<void> {
+  if (loading.value || loadingMore.value) {
+    return
+  }
+  if (reset) {
+    pageNo.value = 1
+    finished.value = false
+    error.value = ''
+  }
+  const firstPage = items.value.length === 0 || reset
+  loading.value = firstPage
+  loadingMore.value = !firstPage
+  try {
+    const page = await listExperiences({
+      sort: sort.value,
+      pageNo: pageNo.value,
+      pageSize,
+    })
+    items.value = reset || pageNo.value === 1 ? page.records : [...items.value, ...page.records]
+    finished.value = items.value.length >= page.total
+    if (!finished.value) {
+      pageNo.value += 1
+    }
+  } catch (exception) {
+    if (items.value.length === 0) {
+      error.value = exception instanceof Error ? exception.message : '面经加载失败'
+    } else {
+      toast(exception instanceof Error ? exception.message : '加载失败')
+    }
+  } finally {
+    loading.value = false
+    loadingMore.value = false
+  }
 }
 
-function goQuestions(): void {
-  switchTab('/pages/question/list')
+function reload(): void {
+  load(true)
+}
+
+function switchSort(value: 'latest' | 'hot'): void {
+  if (sort.value === value) {
+    return
+  }
+  sort.value = value
+  items.value = []
+  load(true)
+}
+
+function openDetail(item: ExperienceCardItem): void {
+  navigate(`/pages/experience/detail?id=${encodeURIComponent(item.id)}`)
 }
 
 function goPublish(): void {
   navigate('/pages/experience/publish')
 }
+
+onLoad(() => {
+  load(true)
+})
+
+onReachBottom(() => {
+  if (!finished.value) {
+    load()
+  }
+})
+
+onPullDownRefresh(() => {
+  load(true).finally(() => uni.stopPullDownRefresh())
+})
 </script>
 
 <style scoped lang="scss">
@@ -102,6 +190,17 @@ function goPublish(): void {
   background: $app-primary-soft;
   color: $app-primary;
   font-weight: 600;
+}
+
+.list {
+  margin-top: 16rpx;
+}
+
+.state-text {
+  padding: 48rpx 0;
+  text-align: center;
+  color: $app-muted;
+  font-size: 24rpx;
 }
 
 .fab {

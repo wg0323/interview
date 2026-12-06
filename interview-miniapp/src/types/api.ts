@@ -47,6 +47,11 @@ export interface AppUser {
   phoneBound: boolean
 }
 
+export interface AppProfile extends AppUser {
+  phoneLast4: string
+  unreadMessageCount?: number
+}
+
 export interface LoginResult {
   accessToken: string
   expiresIn: number
@@ -99,4 +104,117 @@ export interface ExperienceCardItem {
   questionCount: number
   likeCount: number
   commentCount: number
+}
+
+export interface PaperItem {
+  questionId: string
+  title: string
+  categoryName: string
+  difficulty: number
+  sort: number
+  offline: boolean
+}
+
+export interface PaperDetail {
+  id: string
+  categoryIds: string[]
+  itemCount: number
+  items: PaperItem[]
+  hasFullCategoryCoverage?: boolean
+  shortage?: boolean
+  createTime: string
+}
+
+export interface ExperienceQuestion {
+  questionId?: string
+  supplementId?: string
+  title: string
+  pending: boolean
+}
+
+export interface ExperienceDetail extends ExperienceCardItem {
+  content: string
+  tags: TagItem[]
+  questions: ExperienceQuestion[]
+  liked: boolean
+  own: boolean
+}
+
+export interface ExperienceLikeResult {
+  liked: boolean
+  likeCount: number
+}
+
+export interface MyExperienceItem {
+  id: string
+  company: string
+  role: string
+  interviewDate: string
+  round: string
+  result: string
+  status: number
+  rejectReason: string
+  likeCount: number
+  commentCount: number
+  createTime: string
+}
+
+export interface ExperienceSupplementPayload {
+  title: string
+  answerMd?: string
+}
+
+export interface ExperienceSavePayload {
+  company: string
+  companyAnonymous: boolean
+  role: string
+  interviewDate?: string
+  round: string
+  result: number
+  content: string
+  tagIds: string[]
+  questionIds: string[]
+  supplements: ExperienceSupplementPayload[]
+}
+
+export interface CommentItem {
+  id: string
+  targetType: number
+  targetId: string
+  userId: string
+  authorName: string
+  avatarUrl: string
+  content: string
+  parentId: string
+  rootId: string
+  correctionType?: number
+  correctionStatus: number
+  status: number
+  risk: boolean
+  createTime: string
+  replies: CommentItem[]
+}
+
+export interface MyCommentItem {
+  id: string
+  targetType: number
+  targetId: string
+  targetTitle: string
+  targetDeleted: boolean
+  content: string
+  status: number
+  correctionType?: number
+  correctionStatus: number
+  createTime: string
+}
+
+export interface NotificationItem {
+  id: string
+  type: number
+  title: string
+  content: string
+  targetType: number
+  targetId?: string
+  read: boolean
+  createTime: string
 }

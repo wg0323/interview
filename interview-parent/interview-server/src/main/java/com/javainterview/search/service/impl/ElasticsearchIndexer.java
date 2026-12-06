@@ -3,6 +3,8 @@ package com.javainterview.search.service.impl;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.javainterview.common.exception.ServiceUnavailableException;
 import com.javainterview.search.constant.SearchIndexConstant;
 import com.javainterview.search.dto.SearchBulkItem;
@@ -13,8 +15,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.entity.ContentType;
@@ -97,8 +101,8 @@ public class ElasticsearchIndexer implements SearchIndexer {
             try {
                 createIndexIfAbsent(SearchIndexConstant.QUESTION_INDEX, QUESTION_MAPPING);
                 createIndexIfAbsent(SearchIndexConstant.EXPERIENCE_INDEX, EXPERIENCE_MAPPING);
-                putAlias(SearchIndexConstant.QUESTION_INDEX, SearchIndexConstant.QUESTION_ALIAS);
-                putAlias(SearchIndexConstant.EXPERIENCE_INDEX, SearchIndexConstant.EXPERIENCE_ALIAS);
+                ensureAlias(SearchIndexConstant.QUESTION_INDEX, SearchIndexConstant.QUESTION_ALIAS);
+                ensureAlias(SearchIndexConstant.EXPERIENCE_INDEX, SearchIndexConstant.EXPERIENCE_ALIAS);
                 ready = true;
             } catch (IOException exception) {
                 log.warn("搜索索引初始化失败: {}", exception.getMessage());
@@ -190,8 +194,43 @@ public class ElasticsearchIndexer implements SearchIndexer {
         log.info("创建 ES 索引 {}", index);
     }
 
-    private void putAlias(String index, String alias) throws IOException {
-        Request request = new Request("PUT", "/" + index + "/_alias/" + alias);
+    /**
+     * 保证别名只指向目标索引；从旧索引（如 experience_v1）原子迁移，不删除旧索引。
+     */
+    private void ensureAlias(String index, String alias) throws IOException {
+        Set<String> current = currentAliasIndices(alias);
+        if (current.size() == 1 && current.contains(index)) {
+            return;
+        }
+        ObjectNode body = objectMapper.createObjectNode();
+        ArrayNode actions = body.putArray("actions");
+        for (String oldIndex : current) {
+            ObjectNode remove = actions.addObject().putObject("remove");
+            remove.put("index", oldIndex);
+            remove.put("alias", alias);
+        }
+        ObjectNode add = actions.addObject().putObject("add");
+        add.put("index", index);
+        add.put("alias", alias);
+        Request request = new Request("POST", "/_aliases");
+        request.setJsonEntity(body.toString());
         restClient.performRequest(request);
+        log.info("切换 ES 别名 {} -> {}，原指向 {}", alias, index, current);
+    }
+
+    private Set<String> currentAliasIndices(String alias) throws IOException {
+        Request request = new Request("GET", "/_alias/" + alias);
+        try {
+            Response response = restClient.performRequest(request);
+            JsonNode root = objectMapper.readTree(response.getEntity().getContent());
+            Set<String> indices = new LinkedHashSet<>();
+            root.fieldNames().forEachRemaining(indices::add);
+            return indices;
+        } catch (ResponseException exception) {
+            if (exception.getResponse().getStatusLine().getStatusCode() != 404) {
+                throw exception;
+            }
+            return Set.of();
+        }
     }
 }

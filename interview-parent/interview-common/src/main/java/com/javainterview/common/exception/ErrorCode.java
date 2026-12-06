@@ -15,8 +15,10 @@ public enum ErrorCode {
     CONFLICT(40900, "请求冲突"),
     IDEMPOTENT_KEY_INVALID(40001, "Idempotency-Key 不合法"),
     IDEMPOTENT_DIGEST_INVALID(40002, "Content-Digest 不合法"),
+    SMS_CODE_INVALID(40003, "验证码错误或已过期"),
     IDEMPOTENT_FINGERPRINT_MISMATCH(42200, "相同幂等键的请求内容不一致"),
     IDEMPOTENT_IN_PROGRESS(40901, "相同请求正在处理中"),
+    PHONE_ALREADY_BOUND(40902, "该手机号已绑定其他账号"),
     TOO_MANY_REQUESTS(42900, "请求过于频繁，请稍后再试"),
     SERVICE_UNAVAILABLE(50300, "服务暂不可用"),
     INTERNAL_ERROR(50000, "服务内部错误");

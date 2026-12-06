@@ -11,4 +11,9 @@ public interface AppAuthService {
     AppLoginVO login(AppLoginDTO dto);
 
     void logout();
+
+    /**
+     * 注销当前账号：匿名化用户资料并立即撤销令牌。
+     */
+    void deactivateAccount();
 }

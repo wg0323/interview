@@ -1,6 +1,8 @@
 package com.javainterview.wechat.client;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.javainterview.common.exception.BizException;
 import com.javainterview.common.exception.ErrorCode;
 import com.javainterview.wechat.config.WechatProperties;
@@ -29,6 +31,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class RealWechatClient implements WechatClient {
 
     private static final String ENDPOINT = "https://api.weixin.qq.com/sns/jscode2session";
+    private static final String PHONE_ENDPOINT =
+            "https://api.weixin.qq.com/wxa/business/getuserphonenumber";
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
     private static final int ERRCODE_INVALID_CODE = 40029;
@@ -36,6 +40,7 @@ public class RealWechatClient implements WechatClient {
 
     private final WechatProperties properties;
     private final ObjectMapper objectMapper;
+    private final WechatAccessTokenProvider accessTokenProvider;
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)
             .build();
@@ -93,6 +98,49 @@ public class RealWechatClient implements WechatClient {
         } catch (IOException exception) {
             log.error("调用微信 jscode2session 失败", exception);
             throw new BizException(ErrorCode.INTERNAL_ERROR.getCode(), "微信登录服务暂不可用");
+        }
+    }
+
+    @Override
+    public String getPhoneNumber(String code) {
+        if (!configured()) {
+            throw new BizException(ErrorCode.INTERNAL_ERROR.getCode(), "微信登录未配置");
+        }
+        String token;
+        try {
+            token = accessTokenProvider.getAccessToken();
+        } catch (RuntimeException exception) {
+            log.error("微信 access_token 不可用，无法获取手机号", exception);
+            throw new BizException(ErrorCode.INTERNAL_ERROR.getCode(), "微信服务暂不可用");
+        }
+        ObjectNode payload = objectMapper.createObjectNode();
+        payload.put("code", code);
+        HttpRequest request = HttpRequest.newBuilder(
+                        URI.create(PHONE_ENDPOINT + "?access_token=" + token))
+                .timeout(READ_TIMEOUT)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload.toString(),
+                        StandardCharsets.UTF_8))
+                .build();
+        try {
+            HttpResponse<String> response = httpClient.send(request,
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            JsonNode body = objectMapper.readTree(response.body());
+            int errcode = body.path("errcode").asInt(-1);
+            String phone = body.path("phone_info").path("purePhoneNumber").asText("");
+            if (errcode != 0 || !StringUtils.hasText(phone)) {
+                log.warn("微信手机号解析失败: errcode={}, errmsg={}",
+                        errcode, body.path("errmsg").asText());
+                throw new BizException(ErrorCode.UNAUTHORIZED.getCode(),
+                        "手机号验证已失效，请重新获取");
+            }
+            return phone;
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new BizException(ErrorCode.INTERNAL_ERROR.getCode(), "微信服务暂不可用");
+        } catch (IOException exception) {
+            log.error("调用微信手机号接口失败", exception);
+            throw new BizException(ErrorCode.INTERNAL_ERROR.getCode(), "微信服务暂不可用");
         }
     }
 

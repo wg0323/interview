@@ -14,7 +14,7 @@
 
 # ---------- 放行：前端工程 ----------
 !/interview-miniapp/
-# !/interview-admin/
+!/interview-admin/
 
 # ---------- 放行：根级资产与人读文档 ----------
 !/assets/

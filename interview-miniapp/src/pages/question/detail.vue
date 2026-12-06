@@ -38,13 +38,7 @@
     </view>
 
     <view id="comments" class="section">
-      <view class="section-head">
-        <text class="section-title">纠错 / 补充</text>
-      </view>
-      <EmptyState
-        title="纠错与评论将在 M3 开放"
-        description="当前可查看参考答案；纠错、补充与评论会在 M3 上线。"
-      />
+      <CommentSection :target-type="1" :target-id="questionId" show-correction />
     </view>
 
     <text class="footnote">答案来自公开题库整理，仅用于非商业公益展示，仅供参考。</text>
@@ -53,6 +47,7 @@
 
 <script setup lang="ts">
 import { getQuestionDetail } from '@/api/question.api'
+import CommentSection from '@/components/CommentSection/CommentSection.vue'
 import EmptyState from '@/components/EmptyState/EmptyState.vue'
 import MarkdownRenderer from '@/components/MarkdownRenderer/MarkdownRenderer.vue'
 import type { QuestionDetail } from '@/types/api'

@@ -1,6 +1,7 @@
 package com.javainterview.user.converter;
 
 import com.javainterview.user.entity.AppUser;
+import com.javainterview.user.vo.AppProfileVO;
 import com.javainterview.user.vo.AppUserVO;
 
 /**
@@ -16,7 +17,21 @@ public final class AppUserConverter {
         vo.setId(user.getId());
         vo.setNickname(user.getNickname());
         vo.setAvatarUrl(user.getAvatarUrl());
-        vo.setPhoneBound(user.getPhoneHash() != null && !user.getPhoneHash().isEmpty());
+        vo.setPhoneBound(phoneBound(user));
         return vo;
+    }
+
+    public static AppProfileVO toProfileVO(AppUser user) {
+        AppProfileVO vo = new AppProfileVO();
+        vo.setId(user.getId());
+        vo.setNickname(user.getNickname());
+        vo.setAvatarUrl(user.getAvatarUrl());
+        vo.setPhoneBound(phoneBound(user));
+        vo.setPhoneLast4(user.getPhoneLast4());
+        return vo;
+    }
+
+    private static boolean phoneBound(AppUser user) {
+        return user.getPhoneHash() != null && !user.getPhoneHash().isEmpty();
     }
 }

@@ -35,4 +35,10 @@ public class MockWechatClient implements WechatClient {
     public String getOpenid(String code) {
         return MOCK_PREFIX + DigestUtils.sha256Hex(code).substring(0, OPENID_SUFFIX_LENGTH);
     }
+
+    @Override
+    public String getPhoneNumber(String code) {
+        int suffix = (code.hashCode() & 0x7fffffff) % 100_000_000;
+        return "138" + String.format("%08d", suffix);
+    }
 }
