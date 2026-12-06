@@ -10,6 +10,8 @@ public final class SearchOutboxConstant {
     public static final int OPERATION_UPSERT = 1;
     public static final int OPERATION_DELETE = 2;
     public static final int STATUS_PENDING = 0;
+    public static final int STATUS_DONE = 1;
+    public static final int STATUS_FAILED = 2;
     public static final int INITIAL_RETRY_COUNT = 0;
 
     private SearchOutboxConstant() {

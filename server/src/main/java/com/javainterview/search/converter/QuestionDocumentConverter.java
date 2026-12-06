@@ -22,6 +22,7 @@ public final class QuestionDocumentConverter {
         document.setTitle(question.getTitle());
         document.setDifficulty(question.getDifficulty());
         document.setType(question.getType());
+        document.setStatus(question.getStatus());
         document.setTags(tags);
         document.setAnswerText(answerText);
         return document;
@@ -34,6 +35,7 @@ public final class QuestionDocumentConverter {
         payload.put("title", document.getTitle());
         payload.put("difficulty", document.getDifficulty());
         payload.put("type", document.getType());
+        payload.put("status", document.getStatus());
         payload.put("tags", document.getTags());
         payload.put("answerText", document.getAnswerText());
         return payload;

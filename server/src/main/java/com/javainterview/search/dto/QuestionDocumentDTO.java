@@ -19,6 +19,8 @@ public class QuestionDocumentDTO {
 
     private Integer type;
 
+    private Integer status;
+
     private List<String> tags;
 
     private String answerText;

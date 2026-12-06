@@ -18,6 +18,7 @@ public enum ErrorCode {
     IDEMPOTENT_FINGERPRINT_MISMATCH(42200, "相同幂等键的请求内容不一致"),
     IDEMPOTENT_IN_PROGRESS(40901, "相同请求正在处理中"),
     TOO_MANY_REQUESTS(42900, "请求过于频繁，请稍后再试"),
+    SERVICE_UNAVAILABLE(50300, "服务暂不可用"),
     INTERNAL_ERROR(50000, "服务内部错误");
 
     private final int code;

@@ -1,6 +1,8 @@
 package com.javainterview.user.service.impl;
 
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.javainterview.common.exception.BizException;
+import com.javainterview.common.exception.ErrorCode;
 import com.javainterview.user.constant.UserStatus;
 import com.javainterview.user.entity.AppUser;
 import com.javainterview.user.mapper.AppUserMapper;
@@ -27,6 +29,20 @@ public class AppUserServiceImpl extends ServiceImpl<AppUserMapper, AppUser>
         loginTime.setId(user.getId());
         loginTime.setLastLoginTime(LocalDateTime.now());
         updateById(loginTime);
+        return user;
+    }
+
+    @Override
+    public AppUser updateAvatar(Long userId, String avatarUrl) {
+        AppUser user = getById(userId);
+        if (user == null) {
+            throw new BizException(ErrorCode.NOT_FOUND.getCode(), "用户不存在");
+        }
+        AppUser update = new AppUser();
+        update.setId(userId);
+        update.setAvatarUrl(avatarUrl);
+        updateById(update);
+        user.setAvatarUrl(avatarUrl);
         return user;
     }
 

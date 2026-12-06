@@ -16,19 +16,20 @@
 
 ## 项目简介
 
-题库内容已抓取并整理为 15 个分类、297 道题、188 张答案图片，答案统一为 Markdown。产品只做浏览、搜索、题单与面经，不做会员、支付与 AI 生成。
+题库内容已抓取并整理为 15 个分类、284 道题、188 张答案图片，答案统一为 Markdown。产品只做浏览、搜索、题单与面经，不做会员、支付与 AI 生成。
 
 ### 核心功能
 
 - [x] 后端四模块骨架：parent + common + framework + server
 - [x] 统一响应体、业务异常、全局异常处理、Long 转字符串、分页插件
-- [x] Spring Security + JWT 双入口：管理员登录、小程序静默登录（M1 为 mock）、Redis 白名单可撤销
-- [x] 题库导入：297 题处理、284 题入库、188 张图片转 JPG 入 MinIO
+- [x] Spring Security + JWT 双入口：管理员登录、小程序静默登录（jscode2session）、Redis 白名单可撤销
+- [x] 题库导入：284 题入库、188 张图片转 JPG 入 MinIO
 - [x] 分类与题目只读接口（`/api/app/**`），后台分类/题目 CRUD 与标签查询（`/api/admin/**`）
 - [x] 写接口幂等（`Idempotency-Key` + `Content-Digest`）与 Knife4j 注解
-- [ ] 小程序：首页、分类、题库、搜索、题目详情、题单、面经、我的
+- [x] 搜索：Elasticsearch 7.12.1 + IK，`search_outbox` 同步、别名与 `/api/app/search`（后台重建后置 M4）
+- [x] 上传：`StorageService` + 头像/分类图 presign、头像绑定与大小/归属校验
+- [ ] 小程序：M2 已完成首页、分类、题库、搜索、题目详情与 8 个 M3 页面壳；互动接口待 M3
 - [ ] 管理后台：题目、分类、面经审核、评论/纠错、举报、用户、导入、设置
-- [ ] 搜索：Elasticsearch 7.12.1 + IK，Outbox 同步与别名重建
 
 ## 技术栈
 
@@ -59,7 +60,7 @@ interview/
 ├── db/              # 建表与初始化 SQL，人工执行
 ├── docs/            # PRD、技术方案、静态原型、题库素材
 ├── admin/           # 管理后台（M3 创建）
-├── miniapp/         # 小程序（M2 创建）
+├── miniapp/         # 小程序（M2 已创建）
 ├── deploy/          # IK 安装说明、Nginx、环境变量样例
 └── README.md
 ```
@@ -116,7 +117,17 @@ java -Dfile.encoding=UTF-8 -jar target/interview-server-0.1.0-SNAPSHOT.jar \
 
 ### 管理后台 / 小程序
 
-分别在 `admin/`、`miniapp/` 创建后按各自 README 启动；当前仅有静态原型，见 `docs/mockups/`。
+`miniapp/` 已创建：uni-app Vue3 + Vite + TypeScript，uview-plus 3.8.138，pnpm 通过 Corepack 在项目内固定。
+
+```bash
+cd miniapp
+corepack pnpm install
+corepack pnpm dev:mp-weixin
+```
+
+微信开发者工具导入 `miniapp/dist/dev/mp-weixin`，AppID 使用 `wxa4bcf3ff846e14d3`；开发阶段关闭“合法域名校验”，并确保后端 `8080` 与 MinIO `9000` 可访问。若开发者工具暂时拿不到 `wx.login` 的有效 code，可用 `--wechat.mock-enabled=true` 启动后端临时走 UI。
+
+`admin/` 仍属 M3，当前只有静态原型，见 `docs/mockups/admin/`。
 
 ## 配置说明
 
@@ -128,6 +139,7 @@ java -Dfile.encoding=UTF-8 -jar target/interview-server-0.1.0-SNAPSHOT.jar \
 | `minio.endpoint` | MinIO 地址 | http://127.0.0.1:9000 |
 | `minio.access-key` / `secret-key` | MinIO 凭证 | admin / 12345678 |
 | `minio.bucket` | 题库图片 bucket | interview |
+| `wechat.appid` / `wechat.secret` | 小程序登录凭证，`mock-enabled=false` 时调用真实接口 | 本地联调值，上线前改为外部注入 |
 | `security.jwt.secret` | JWT 签名密钥，至少 32 字节 | 开发占位值，上线必须替换 |
 | `security.jwt.app-ttl` / `admin-ttl` | 小程序 / 后台令牌有效期 | 7d / 12h |
 | `idempotent.in-progress-ttl` / `completed-ttl` | 幂等处理中 / 重放窗口 | 30s / 24h |
@@ -151,8 +163,10 @@ java -Dfile.encoding=UTF-8 -jar server/target/interview-server-0.1.0-SNAPSHOT.ja
 启动后访问 `http://localhost:8080/doc.html`（Knife4j / OpenAPI3）。
 
 - 管理后台：`POST /api/admin/auth/login`（初始账号 `admin` / `123456`）取 `accessToken`，后续请求带 `Authorization: Bearer <token>`。
-- 小程序：`POST /api/app/auth/login`，M1 使用 mock 微信客户端，任意 `code` 均可登录。
-- 只读接口 `/api/app/categories`、`/api/app/questions` 免登录；`/api/admin/**` 需管理员令牌，小程序令牌访问返回 403。
+- 小程序：`POST /api/app/auth/login`，服务端调用微信 `jscode2session` 换取 openid；`code` 由 `wx.login` 生成，本地联调需微信开发者工具提供有效 code。
+- 只读接口 `/api/app/categories`、`/api/app/questions`、`/api/app/search` 免登录；`/api/admin/**` 需管理员令牌，小程序令牌访问返回 403。
+- 搜索：`GET /api/app/search?keyword=&type=question|experience&pageNo&pageSize`，走 ES 别名 `question` / `experience`；ES 不可用返回 HTTP 503，不回退 LIKE 查询。
+- 头像上传：`POST /api/app/me/avatar/presign` 取 MinIO 预签名 PUT 地址，上传后 `POST /api/app/me/avatar` 绑定；分类图预签名走 `POST /api/admin/storage/category/presign`，再通过分类编辑接口写入 `imageUrl`。
 - 业务写接口（POST/PUT/PATCH）必须带 `Idempotency-Key`（8~128 位 `[A-Za-z0-9_-]`）与 `Content-Digest: sha-256=:<base64>:`；同 key 同内容重放返回首次结果，内容变化返回 422。
 - 令牌白名单存 Redis，`POST /api/app/auth/logout`、`POST /api/admin/auth/logout` 可立即撤销当前令牌。
 

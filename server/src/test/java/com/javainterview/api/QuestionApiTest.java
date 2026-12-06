@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 题库只读接口与后台题目 CRUD、幂等、Outbox。
  */
-@SpringBootTest
+@SpringBootTest(properties = "wechat.mock-enabled=true")
 @AutoConfigureMockMvc
 @Transactional
 class QuestionApiTest {

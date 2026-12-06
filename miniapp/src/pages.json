@@ -1,0 +1,146 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^u--(.*)": "uview-plus/components/u-$1/u-$1.vue",
+      "^up-(.*)": "uview-plus/components/u-$1/u-$1.vue",
+      "^u-([^-].*)": "uview-plus/components/u-$1/u-$1.vue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "Java 面试题库",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark"
+      }
+    },
+    {
+      "path": "pages/category/detail",
+      "style": {
+        "navigationBarTitleText": "题库分类"
+      }
+    },
+    {
+      "path": "pages/question/list",
+      "style": {
+        "navigationBarTitleText": "题库",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark",
+        "onReachBottomDistance": 120
+      }
+    },
+    {
+      "path": "pages/question/detail",
+      "style": {
+        "navigationBarTitleText": "题目详情"
+      }
+    },
+    {
+      "path": "pages/search/index",
+      "style": {
+        "navigationBarTitleText": "搜索",
+        "onReachBottomDistance": 120
+      }
+    },
+    {
+      "path": "pages/paper/builder",
+      "style": {
+        "navigationBarTitleText": "生成题单"
+      }
+    },
+    {
+      "path": "pages/paper/detail",
+      "style": {
+        "navigationBarTitleText": "题单"
+      }
+    },
+    {
+      "path": "pages/experience/list",
+      "style": {
+        "navigationBarTitleText": "面经",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark"
+      }
+    },
+    {
+      "path": "pages/experience/detail",
+      "style": {
+        "navigationBarTitleText": "面经详情"
+      }
+    },
+    {
+      "path": "pages/experience/publish",
+      "style": {
+        "navigationBarTitleText": "发布面经"
+      }
+    },
+    {
+      "path": "pages/me/index",
+      "style": {
+        "navigationBarTitleText": "我的",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark"
+      }
+    },
+    {
+      "path": "pages/me/experiences",
+      "style": {
+        "navigationBarTitleText": "我的面经"
+      }
+    },
+    {
+      "path": "pages/me/comments",
+      "style": {
+        "navigationBarTitleText": "我的评论"
+      }
+    },
+    {
+      "path": "pages/me/messages",
+      "style": {
+        "navigationBarTitleText": "我的消息"
+      }
+    }
+  ],
+  "tabBar": {
+    "color": "#7a8f94",
+    "selectedColor": "#0f5d6b",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/question/list",
+        "text": "题库",
+        "iconPath": "static/tabbar/book.png",
+        "selectedIconPath": "static/tabbar/book-active.png"
+      },
+      {
+        "pagePath": "pages/experience/list",
+        "text": "面经",
+        "iconPath": "static/tabbar/chat.png",
+        "selectedIconPath": "static/tabbar/chat-active.png"
+      },
+      {
+        "pagePath": "pages/me/index",
+        "text": "我的",
+        "iconPath": "static/tabbar/user.png",
+        "selectedIconPath": "static/tabbar/user-active.png"
+      }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "Java 面试题库",
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#f6f7f7",
+    "backgroundColorTop": "#f6f7f7",
+    "backgroundColorBottom": "#f6f7f7"
+  }
+}

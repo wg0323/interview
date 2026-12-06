@@ -54,7 +54,9 @@ public class SecurityConfig {
                                 "/api/app/categories",
                                 "/api/app/categories/**",
                                 "/api/app/questions",
-                                "/api/app/questions/**").permitAll()
+                                "/api/app/questions/**",
+                                "/api/app/search",
+                                "/api/app/search/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/app/**").hasRole("APP")
                         .anyRequest().authenticated()

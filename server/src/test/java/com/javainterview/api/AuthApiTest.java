@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 双入口登录与访问控制。
  */
-@SpringBootTest
+@SpringBootTest(properties = "wechat.mock-enabled=true")
 @AutoConfigureMockMvc
 @Transactional
 class AuthApiTest {

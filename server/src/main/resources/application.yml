@@ -47,6 +47,18 @@ minio:
   bucket: interview
   public-base-url: http://127.0.0.1:9000/interview
 
+search:
+  elasticsearch:
+    uris:
+      - http://127.0.0.1:9200
+    connect-timeout: 3s
+    socket-timeout: 10s
+  outbox:
+    enabled: true
+    batch-size: 100
+    poll-interval-ms: 5000
+    max-retry-count: 8
+
 security:
   jwt:
     issuer: interview
@@ -63,9 +75,10 @@ idempotent:
   max-result-bytes: 262144
 
 wechat:
-  mock-enabled: true
-  appid: ""
-  secret: ""
+  mock-enabled: false
+  # AppID 为公开信息；secret 只从环境变量 WECHAT_SECRET 注入，禁止提交明文
+  appid: wxa4bcf3ff846e14d3
+  secret: ${WECHAT_SECRET:}
 
 knife4j:
   enable: true

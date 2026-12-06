@@ -2,6 +2,7 @@ package com.javainterview.framework.handler;
 
 import com.javainterview.common.exception.BizException;
 import com.javainterview.common.exception.ErrorCode;
+import com.javainterview.common.exception.ServiceUnavailableException;
 import com.javainterview.common.response.Result;
 import com.javainterview.framework.security.idempotent.IdempotencyException;
 import lombok.extern.slf4j.Slf4j;
@@ -66,6 +67,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Result<Void>> handleNoResourceFound(NoResourceFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Result.fail(ErrorCode.NOT_FOUND.getCode(), ErrorCode.NOT_FOUND.getMessage()));
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<Result<Void>> handleServiceUnavailable(
+            ServiceUnavailableException exception) {
+        log.warn("依赖服务暂不可用: {}", exception.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Result.fail(ErrorCode.SERVICE_UNAVAILABLE.getCode(), exception.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

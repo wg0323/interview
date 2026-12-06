@@ -1,0 +1,24 @@
+{
+  "name": "Java 面试题库",
+  "appid": "",
+  "description": "公益免费的 Java 面试题库小程序",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "vueVersion": "3",
+  "h5": {
+    "title": "Java 面试题库"
+  },
+  "mp-weixin": {
+    "appid": "wxa4bcf3ff846e14d3",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": true
+    },
+    "usingComponents": true
+  },
+  "uniStatistics": {
+    "enable": false
+  }
+}

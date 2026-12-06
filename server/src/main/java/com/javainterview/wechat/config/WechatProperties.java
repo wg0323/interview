@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
- * 微信开放能力配置；未配置 AppID 时使用 mock 客户端。
+ * 微信开放能力配置；mock-enabled=false 时调用真实 jscode2session。
  */
 @Getter
 @Setter

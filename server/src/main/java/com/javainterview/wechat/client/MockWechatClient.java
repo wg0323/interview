@@ -9,7 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * 开发期微信登录桩：按 code 派生稳定的 mock openid，不调用微信接口。
+ * 本地联调与自动化测试用微信登录桩：按 code 派生稳定的 mock openid，不调用微信接口。
  */
 @Slf4j
 @Component

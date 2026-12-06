@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 分类只读接口与后台分类管理。
  */
-@SpringBootTest
+@SpringBootTest(properties = "wechat.mock-enabled=true")
 @AutoConfigureMockMvc
 @Transactional
 class CategoryApiTest {
