@@ -42,38 +42,60 @@
         <text class="section-title">面经</text>
         <text class="link-more" @tap="goExperiences">更多</text>
       </view>
-      <EmptyState
-        title="暂无面经"
-        description="面经发布与浏览将在 M3 开放，先按分类刷题吧。"
-        action-text="去题库"
-        @action="goQuestions"
-      />
+      <view v-if="experienceLoading" class="state-text">加载中…</view>
+      <view v-else-if="experiences.length" class="home-exp">
+        <view
+          v-for="item in experiences"
+          :key="item.id"
+          class="home-exp__item"
+          hover-class="home-exp__item--hover"
+          @tap="goExperience(item)"
+        >
+          <view class="home-exp__head">
+            <text class="home-exp__company">{{ item.company }}</text>
+            <text class="tag" :class="resultClass(item.result)">{{ item.result }}</text>
+          </view>
+          <text class="home-exp__meta">{{ item.role }} · {{ item.round }} · {{ item.interviewDate }}</text>
+          <text class="home-exp__excerpt">{{ item.excerpt }}</text>
+          <text class="home-exp__counts">赞 {{ item.likeCount }} · 评论 {{ item.commentCount }}</text>
+        </view>
+      </view>
+      <EmptyState v-else title="暂无面经" />
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { listCategories } from '@/api/category.api'
+import { listExperiences } from '@/api/experience.api'
 import EmptyState from '@/components/EmptyState/EmptyState.vue'
-import type { CategoryItem } from '@/types/api'
+import type { CategoryItem, ExperienceCardItem } from '@/types/api'
 import { resolveCategoryImage } from '@/utils/category-image'
-import { navigate, switchTab } from '@/utils/uni'
+import { navigate, switchTab, switchTabWithQuery } from '@/utils/uni'
 import { onLoad, onPullDownRefresh, onShareAppMessage } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 
 const categories = ref<CategoryItem[]>([])
+const experiences = ref<ExperienceCardItem[]>([])
 const loading = ref(true)
+const experienceLoading = ref(true)
 const error = ref('')
 
 async function load(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
-    categories.value = await listCategories('home')
+    const [categoryResult, experienceResult] = await Promise.all([
+      listCategories('home'),
+      listExperiences({ pageNo: 1, pageSize: 3 }),
+    ])
+    categories.value = categoryResult
+    experiences.value = experienceResult.records
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : '分类加载失败'
   } finally {
     loading.value = false
+    experienceLoading.value = false
     uni.stopPullDownRefresh()
   }
 }
@@ -87,11 +109,17 @@ function goCategories(): void {
 }
 
 function goCategory(item: CategoryItem): void {
-  navigate(`/pages/question/list?categoryId=${encodeURIComponent(item.id)}`)
+  switchTabWithQuery('/pages/question/list', { categoryId: item.id })
 }
 
-function goQuestions(): void {
-  switchTab('/pages/question/list')
+function goExperience(item: ExperienceCardItem): void {
+  navigate(`/pages/experience/detail?id=${encodeURIComponent(item.id)}`)
+}
+
+function resultClass(result: string): string {
+  if (result === '通过') return 'tag--success'
+  if (result === '未通过') return 'tag--danger'
+  return 'tag--neutral'
 }
 
 function goExperiences(): void {
@@ -174,5 +202,55 @@ onShareAppMessage(() => ({
   font-size: 24rpx;
   color: $app-text;
   text-align: center;
+}
+
+.home-exp {
+  margin-top: 8rpx;
+}
+
+.home-exp__item {
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid $app-border;
+}
+
+.home-exp__item--hover {
+  background: #fafcfc;
+}
+
+.home-exp__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-exp__company {
+  color: $app-text;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.home-exp__meta {
+  display: block;
+  margin-top: 6rpx;
+  color: $app-muted;
+  font-size: 24rpx;
+}
+
+.home-exp__excerpt {
+  display: -webkit-box;
+  margin-top: 8rpx;
+  overflow: hidden;
+  color: #5e7075;
+  font-size: 25rpx;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.home-exp__counts {
+  display: block;
+  margin-top: 8rpx;
+  color: #9aabae;
+  font-size: 22rpx;
 }
 </style>

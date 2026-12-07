@@ -45,11 +45,34 @@
           <el-input v-model="form.description" maxlength="128" show-word-limit />
         </el-form-item>
         <el-form-item label="分类图">
-          <el-input
-            v-model="form.imageUrl"
-            maxlength="512"
-            placeholder="图片地址（可留空）"
-          />
+          <div class="category-image-field">
+            <el-upload
+              v-loading="uploading"
+              class="category-image-upload"
+              :show-file-list="false"
+              :disabled="uploading"
+              :before-upload="beforeCategoryImageUpload"
+              :http-request="uploadCategoryImage"
+              accept="image/png,image/jpeg,image/webp"
+            >
+              <img
+                v-if="form.imageUrl"
+                :src="form.imageUrl"
+                class="category-image"
+                alt="分类图"
+              />
+              <span v-else class="category-image-empty">点击上传</span>
+            </el-upload>
+            <el-button
+              v-if="form.imageUrl"
+              link
+              type="danger"
+              size="small"
+              @click="form.imageUrl = ''"
+            >
+              移除
+            </el-button>
+          </div>
         </el-form-item>
         <el-form-item label="排序">
           <el-input-number v-model="form.sort" :min="0" :max="9999" />
@@ -77,10 +100,12 @@ import {
   createCategory,
   deleteCategory,
   listCategories,
+  presignCategoryImage,
   updateCategory
 } from "@/api/interview";
 import type { AdminCategory } from "@/api/interview";
 import { ElMessage, ElMessageBox } from "element-plus";
+import type { UploadRequestOptions } from "element-plus";
 import { computed, onMounted, reactive, ref } from "vue";
 import ListLayout from "../components/ListLayout.vue";
 
@@ -116,6 +141,7 @@ const filteredRows = computed(() =>
 
 const dialogVisible = ref(false);
 const submitting = ref(false);
+const uploading = ref(false);
 const editingId = ref("");
 const form = reactive({
   name: "",
@@ -160,6 +186,35 @@ function openEdit(row: AdminCategory) {
   form.sort = row.sort;
   form.status = row.status;
   dialogVisible.value = true;
+}
+
+function beforeCategoryImageUpload(file: File) {
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+    ElMessage.warning("仅支持 JPG/PNG/WEBP 图片");
+    return false;
+  }
+  return true;
+}
+
+async function uploadCategoryImage(options: UploadRequestOptions) {
+  uploading.value = true;
+  try {
+    const file = options.file;
+    const res = await presignCategoryImage(file.type);
+    const upload = await fetch(res.data.uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": file.type },
+      body: file
+    });
+    if (!upload.ok) {
+      throw new Error("图片上传失败");
+    }
+    form.imageUrl = res.data.publicUrl;
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "图片上传失败");
+  } finally {
+    uploading.value = false;
+  }
 }
 
 async function submit() {
@@ -224,3 +279,42 @@ function statusTagType(status: number): TagType {
 
 onMounted(load);
 </script>
+
+<style lang="scss" scoped>
+.category-image-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.category-image-upload {
+  :deep(.el-upload) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 88px;
+    height: 88px;
+    overflow: hidden;
+    border: 1px dashed var(--el-border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+
+    &:hover {
+      border-color: var(--el-color-primary);
+    }
+  }
+}
+
+.category-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.category-image-empty {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+</style>

@@ -32,6 +32,12 @@ public class AdminQuestionListItemVO {
     @Schema(description = "状态：0-草稿，1-发布，2-下架", example = "1")
     private Integer status;
 
+    @Schema(description = "答案来源：0-原文，1-改写，2-AI 补写", example = "2")
+    private Integer answerSourceType;
+
+    @Schema(description = "校对状态：0-未校对，1-通过，2-存疑", example = "0")
+    private Integer reviewStatus;
+
     @Schema(description = "更新时间", example = "2026-12-06 10:00:00")
     private LocalDateTime updateTime;
 }

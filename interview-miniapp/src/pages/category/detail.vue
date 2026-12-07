@@ -38,7 +38,7 @@ import { listCategories } from '@/api/category.api'
 import EmptyState from '@/components/EmptyState/EmptyState.vue'
 import type { CategoryItem } from '@/types/api'
 import { resolveCategoryImage } from '@/utils/category-image'
-import { navigate } from '@/utils/uni'
+import { switchTabWithQuery } from '@/utils/uni'
 import { onLoad } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 
@@ -63,7 +63,7 @@ function goQuestions(item: CategoryItem): void {
     uni.showToast({ title: '该分类即将上线', icon: 'none' })
     return
   }
-  navigate(`/pages/question/list?categoryId=${encodeURIComponent(item.id)}`)
+  switchTabWithQuery('/pages/question/list', { categoryId: item.id })
 }
 
 onLoad(load)

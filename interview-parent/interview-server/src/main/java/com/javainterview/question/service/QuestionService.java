@@ -36,4 +36,9 @@ public interface QuestionService extends IService<Question> {
     AdminQuestionDetailVO update(Long id, QuestionSaveDTO dto);
 
     void delete(Long id);
+
+    /**
+     * 内容校对标注：1-通过，2-存疑，写审计。
+     */
+    void review(Long id, Integer status, String note, Long adminId, String ip);
 }

@@ -63,12 +63,12 @@
           hover-class="result--hover"
           @tap="goQuestion(item)"
         >
-          <text class="result__title">
+          <view class="result__title">
             <HighlightText :text="item.highlightTitle || item.title" />
-          </text>
-          <text v-if="item.snippet" class="result__snippet">
+          </view>
+          <view v-if="item.snippet" class="result__snippet">
             <HighlightText :text="item.snippet" />
-          </text>
+          </view>
           <view class="result__meta">
             <text class="tag tag--primary">{{ item.categoryName }}</text>
             <text v-for="tag in item.tags.slice(0, 2)" :key="tag" class="tag tag--neutral">
@@ -96,12 +96,12 @@
           hover-class="result--hover"
           @tap="goExperience(item)"
         >
-          <text class="result__title">
+          <view class="result__title">
             <HighlightText :text="item.highlightTitle || item.title" />
-          </text>
-          <text v-if="item.snippet" class="result__snippet">
+          </view>
+          <view v-if="item.snippet" class="result__snippet">
             <HighlightText :text="item.snippet" />
-          </text>
+          </view>
           <view class="result__meta">
             <text class="tag tag--primary">{{ item.company }}</text>
             <text class="tag tag--neutral">{{ item.role }}</text>

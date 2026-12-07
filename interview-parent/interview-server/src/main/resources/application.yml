@@ -75,7 +75,7 @@ idempotent:
   max-result-bytes: 262144
 
 wechat:
-  mock-enabled: false
+  mock-enabled: true
   # AppID 为公开信息；secret 只从环境变量 WECHAT_SECRET 注入，禁止提交明文
   appid: wxa4bcf3ff846e14d3
   secret: ${WECHAT_SECRET:}

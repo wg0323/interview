@@ -61,11 +61,11 @@
       <view class="field">
         <view class="row between">
           <text class="label">标签</text>
-          <text class="hint">最多 5 个</text>
+          <text class="hint">已选 {{ selectedTagIds.length }}/5</text>
         </view>
         <view class="chip-row mt-8">
           <view
-            v-for="tag in tags"
+            v-for="tag in visibleTags"
             :key="tag.id"
             class="chip"
             :class="{ 'chip--active': selectedTagIds.includes(tag.id) }"
@@ -75,6 +75,13 @@
           </view>
           <text v-if="tags.length === 0" class="hint">标签加载中…</text>
         </view>
+        <text
+          v-if="tags.length > TAG_PREVIEW_COUNT"
+          class="tag-toggle"
+          @tap="tagsExpanded = !tagsExpanded"
+        >
+          {{ tagsExpanded ? '收起' : `展开全部 ${tags.length} 个` }}
+        </text>
       </view>
 
       <view class="field">
@@ -207,10 +214,12 @@ type Supplement = { title: string; answerMd: string }
 
 const rounds = ['一面', '二面', '三面', 'HR 面']
 const results = ['待定', '通过', '未通过']
+const TAG_PREVIEW_COUNT = 9
 
 const userStore = useUserStore()
 const tags = ref<TagItem[]>([])
 const selectedTagIds = ref<string[]>([])
+const tagsExpanded = ref(false)
 const selectedQuestions = ref<SelectedQuestion[]>([])
 const supplements = ref<Supplement[]>([])
 const supplementTitle = ref('')
@@ -237,6 +246,17 @@ const roundIndex = computed(() => Math.max(rounds.indexOf(form.round), 0))
 const resultIndex = computed(() => Math.max(results.indexOf(form.result), 0))
 const bound = computed(() => Boolean(userStore.user?.phoneBound))
 const selectedQuestionIds = computed(() => selectedQuestions.value.map((item) => item.id))
+const visibleTags = computed(() => {
+  if (tagsExpanded.value) {
+    return tags.value
+  }
+  const preview = tags.value.slice(0, TAG_PREVIEW_COUNT)
+  const previewIds = new Set(preview.map((tag) => tag.id))
+  const selectedBeyondPreview = tags.value.filter(
+    (tag) => !previewIds.has(tag.id) && selectedTagIds.value.includes(tag.id),
+  )
+  return [...preview, ...selectedBeyondPreview]
+})
 
 function onAnonymousChange(event: Event): void {
   form.anonymous = (event as unknown as SwitchEvent).detail.value
@@ -447,13 +467,19 @@ onShow(() => {
   font-size: 24rpx;
 }
 
-.field + .field {
+.field + .field,
+.field-row + .field {
   margin-top: 24rpx;
 }
 
 .field-row {
   display: flex;
   margin-top: 24rpx;
+}
+
+/* 半宽字段同处一行，不能再叠加字段间距 */
+.field-row .field + .field {
+  margin-top: 0;
 }
 
 .field--half {
@@ -467,12 +493,18 @@ onShow(() => {
 .input,
 .textarea {
   width: 100%;
-  padding: 18rpx 20rpx;
   border-radius: 14rpx;
   background: #f7f9f9;
   border: 1rpx solid $app-border;
   font-size: 26rpx;
   color: $app-text;
+  box-sizing: border-box;
+}
+
+.input {
+  height: 84rpx;
+  padding: 0 20rpx;
+  line-height: 84rpx;
 }
 
 .input--placeholder {
@@ -481,6 +513,7 @@ onShow(() => {
 
 .textarea {
   height: 240rpx;
+  padding: 18rpx 20rpx;
   line-height: 1.6;
 }
 
@@ -513,6 +546,13 @@ onShow(() => {
   background: $app-primary-soft;
   color: $app-primary;
   font-weight: 600;
+}
+
+.tag-toggle {
+  display: inline-block;
+  margin-top: 4rpx;
+  color: $app-primary;
+  font-size: 24rpx;
 }
 
 .link-row {

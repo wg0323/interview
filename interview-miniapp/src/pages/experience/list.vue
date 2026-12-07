@@ -46,6 +46,10 @@
     <view class="fab" @tap="goPublish">
       <text class="fab__plus">+</text>
     </view>
+
+    <view v-if="showBackTop" class="back-top" @tap="scrollToTop">
+      <up-icon name="arrow-upward" size="20" color="#0f5d6b" />
+    </view>
   </view>
 </template>
 
@@ -55,8 +59,10 @@ import EmptyState from '@/components/EmptyState/EmptyState.vue'
 import ExperienceCard from '@/components/ExperienceCard/ExperienceCard.vue'
 import type { ExperienceCardItem } from '@/types/api'
 import { navigate, toast } from '@/utils/uni'
-import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
+import { onLoad, onPageScroll, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
+
+const BACK_TOP_THRESHOLD = 120
 
 const sort = ref<'latest' | 'hot'>('latest')
 const items = ref<ExperienceCardItem[]>([])
@@ -66,6 +72,7 @@ const loading = ref(false)
 const loadingMore = ref(false)
 const finished = ref(false)
 const error = ref('')
+const showBackTop = ref(false)
 
 async function load(reset = false): Promise<void> {
   if (loading.value || loadingMore.value) {
@@ -123,8 +130,34 @@ function goPublish(): void {
   navigate('/pages/experience/publish')
 }
 
+function scrollToTop(): void {
+  uni.pageScrollTo({ scrollTop: 0, duration: 300 })
+}
+
+function syncBackTop(): void {
+  uni
+    .createSelectorQuery()
+    .selectViewport()
+    .scrollOffset((result) => {
+      const info = result as { scrollTop?: number }
+      showBackTop.value = (info.scrollTop ?? 0) > BACK_TOP_THRESHOLD
+    })
+    .exec()
+}
+
 onLoad(() => {
   load(true)
+})
+
+onShow(() => {
+  syncBackTop()
+})
+
+onPageScroll(({ scrollTop }) => {
+  const visible = scrollTop > BACK_TOP_THRESHOLD
+  if (visible !== showBackTop.value) {
+    showBackTop.value = visible
+  }
 })
 
 onReachBottom(() => {
@@ -222,5 +255,20 @@ onPullDownRefresh(() => {
   font-size: 56rpx;
   line-height: 1;
   margin-top: -4rpx;
+}
+
+.back-top {
+  position: fixed;
+  right: 46rpx;
+  bottom: calc(278rpx + env(safe-area-inset-bottom));
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1rpx solid $app-border;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 20rpx rgba(15, 93, 107, 0.12);
 }
 </style>

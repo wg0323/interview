@@ -31,6 +31,16 @@ public class Question {
 
     private Integer status;
 
+    private Integer answerSourceType;
+
+    private Integer reviewStatus;
+
+    private String reviewNote;
+
+    private Long reviewBy;
+
+    private LocalDateTime reviewTime;
+
     private Integer isDeleted;
 
     private LocalDateTime createTime;

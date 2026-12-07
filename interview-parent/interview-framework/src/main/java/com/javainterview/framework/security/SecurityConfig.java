@@ -30,7 +30,8 @@ public class SecurityConfig {
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-resources/**",
-            "/actuator/health"
+            "/actuator/health",
+            "/api/health"
     };
 
     private final JwtTokenService jwtTokenService;

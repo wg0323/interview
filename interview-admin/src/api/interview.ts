@@ -321,6 +321,8 @@ export interface AdminQuestionItem {
   difficulty: number;
   type: number;
   status: number;
+  answerSourceType?: number;
+  reviewStatus?: number;
   updateTime: string;
 }
 
@@ -335,6 +337,7 @@ export interface AdminQuestionDetail extends AdminQuestionItem {
   sourceCompany?: string;
   sourceRole?: string;
   sourceYear?: number;
+  reviewNote?: string;
 }
 
 export interface AdminQuestionQuery {
@@ -344,6 +347,8 @@ export interface AdminQuestionQuery {
   status?: number;
   difficulty?: number;
   type?: number;
+  answerSourceType?: number;
+  reviewStatus?: number;
   keyword?: string;
 }
 
@@ -473,4 +478,69 @@ export async function presignImage(contentType: string) {
       headers: { ...headers, "Content-Type": "application/json" }
     }
   );
+}
+
+export async function presignCategoryImage(contentType: string) {
+  const body = { contentType };
+  const headers = await idempotentHeaders(body);
+  return http.request<{ success: boolean; data: PresignResult }>(
+    "post",
+    "/api/admin/storage/category/presign",
+    {
+      data: JSON.stringify(body),
+      headers: { ...headers, "Content-Type": "application/json" }
+    }
+  );
+}
+
+export interface ImportPreview {
+  fileName: string;
+  bankName: string;
+  categoryName: string;
+  categoryExists: boolean;
+  total: number;
+  existingCount: number;
+  relativeImageCount: number;
+  samples: string[];
+}
+
+export interface ImportCommit {
+  categoryName: string;
+  total: number;
+  success: number;
+  failed: number;
+  duplicateGroups: number;
+}
+
+function importForm(file: File) {
+  const data = new FormData();
+  data.append("file", file);
+  return data;
+}
+
+export function previewImport(file: File) {
+  return http.request<{ success: boolean; data: ImportPreview }>(
+    "post",
+    "/api/admin/imports/preview",
+    { data: importForm(file), headers: { "Content-Type": "multipart/form-data" } }
+  );
+}
+
+export function commitImport(file: File) {
+  return http.request<{ success: boolean; data: ImportCommit }>(
+    "post",
+    "/api/admin/imports/commit",
+    { data: importForm(file), headers: { "Content-Type": "multipart/form-data" } }
+  );
+}
+
+export async function reviewQuestion(
+  id: string,
+  payload: { status: 1 | 2; note?: string }
+) {
+  const headers = await idempotentHeaders(payload);
+  return http.request("post", `/api/admin/questions/${id}/review`, {
+    data: JSON.stringify(payload),
+    headers: { ...headers, "Content-Type": "application/json" }
+  });
 }

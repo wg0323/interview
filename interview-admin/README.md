@@ -2,7 +2,7 @@
 
 管理后台前端，基于 [vue-pure-admin 精简版](https://github.com/pure-admin/pure-admin-thin) 6.2.0（MIT）搭建，保留其布局、路由、请求与主题能力。
 
-**当前阶段：联调中**。登录、面经审核、评论审核已接真实接口；其余页面仍为本地示例数据。开发环境通过 Vite 代理 `/api` → `http://127.0.0.1:8080`。
+**当前阶段：联调中**。11 页均已接真实接口（含题库导入）；其余为运维与合规工作。开发环境通过 Vite 代理 `/api` → `http://127.0.0.1:8080`。
 
 ## 技术栈
 
@@ -43,6 +43,7 @@ corepack pnpm build      # 产物 dist/
 | `/sensitive` | 敏感词 | `GET/POST /api/admin/sensitive-words`、`PUT|DELETE /{id}` |
 | `/category` | 分类管理 | `GET/POST/PUT/DELETE /api/admin/categories` |
 | `/question` | 题目管理 | `GET/POST/PUT/DELETE /api/admin/questions` |
+| `/import` | 题库导入（M4） | `POST /api/admin/imports/preview`、`/commit` |
 
 ## 目录
 
@@ -58,7 +59,8 @@ src/
 ## 静态稿说明
 
 - 登录：`admin / 123456`（后端种子账号），登录后进入 `/experience`。
-- 10 页均已接真实接口；写操作自动带 `Idempotency-Key` 与 `Content-Digest`。
+- 11 页均已接真实接口；写操作自动带 `Idempotency-Key` 与 `Content-Digest`。
+- 题库导入仅支持 Markdown：预览不写库；提交按 `source_question_id` 幂等；答案含 `images/...` 本地图片引用会被拒绝，需先转 URL。
 - 题目答案使用 `md-editor-v3` 7.x（MIT）：Markdown 源码、分屏预览、表格/代码高亮、目录；「插入图片」走 `/api/admin/storage/images/presign` 预签名直传 MinIO 后插入图片链接。
 - 面经详情弹窗已接详情接口；作者端面经编辑入口待补（app 详情未暴露补充题）。
 

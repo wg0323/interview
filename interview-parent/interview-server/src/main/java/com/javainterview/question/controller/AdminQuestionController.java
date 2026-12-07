@@ -1,11 +1,16 @@
 package com.javainterview.question.controller;
 
+import com.javainterview.common.exception.BizException;
+import com.javainterview.common.exception.ErrorCode;
 import com.javainterview.common.response.PageResult;
 import com.javainterview.common.response.Result;
 import com.javainterview.framework.config.OpenApiConfig;
+import com.javainterview.framework.security.CurrentUserProvider;
+import com.javainterview.framework.security.LoginUser;
 import com.javainterview.framework.security.idempotent.Idempotent;
 import com.javainterview.framework.security.idempotent.IdempotencyHeaders;
 import com.javainterview.question.dto.AdminQuestionQueryDTO;
+import com.javainterview.question.dto.QuestionReviewDTO;
 import com.javainterview.question.dto.QuestionSaveDTO;
 import com.javainterview.question.service.QuestionService;
 import com.javainterview.question.vo.AdminQuestionDetailVO;
@@ -15,6 +20,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -39,6 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminQuestionController {
 
     private final QuestionService questionService;
+    private final CurrentUserProvider currentUserProvider;
 
     @Operation(summary = "分页查询题目",
             description = "支持分类、状态、难度、题型筛选；标题仅前缀匹配且不允许 % 与 _，全文检索走 ES")
@@ -93,6 +100,28 @@ public class AdminQuestionController {
     public Result<Void> delete(
             @Parameter(description = "题目 ID", required = true) @PathVariable Long id) {
         questionService.delete(id);
+        return Result.ok();
+    }
+
+    @Operation(summary = "内容校对标注", description = "1-通过，2-存疑；写校对人与时间，动作写审计")
+    @ApiResponse(responseCode = "200", description = "标注成功")
+    @ApiResponse(responseCode = "404", description = "题目不存在")
+    @Idempotent
+    @PostMapping("/{id}/review")
+    public Result<Void> review(
+            @Parameter(description = "题目 ID", required = true) @PathVariable Long id,
+            @Parameter(description = IdempotencyHeaders.KEY_DESCRIPTION, required = true)
+            @RequestHeader(value = IdempotencyHeaders.KEY, required = false) String idempotencyKey,
+            @Parameter(description = IdempotencyHeaders.DIGEST_DESCRIPTION, required = true)
+            @RequestHeader(value = IdempotencyHeaders.DIGEST, required = false) String contentDigest,
+            @Valid @RequestBody QuestionReviewDTO dto,
+            HttpServletRequest request) {
+        LoginUser loginUser = currentUserProvider.getLoginUser();
+        if (loginUser == null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED.getCode(), "未登录");
+        }
+        questionService.review(id, dto.getStatus(), dto.getNote(), loginUser.id(),
+                request.getRemoteAddr());
         return Result.ok();
     }
 }

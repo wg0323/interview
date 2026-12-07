@@ -65,7 +65,7 @@ public class BankImporter {
                 BankResult result = importBank(bank, categoryId, duplicates, seenSourceIds);
                 success += result.success();
                 failed += result.failed();
-                writeImportLog(bank, result, duplicates);
+                writeImportLog(bank, result, duplicates, null);
             }
 
             if (!duplicates.isEmpty()) {
@@ -78,7 +78,7 @@ public class BankImporter {
         }
     }
 
-    private BankResult importBank(ParsedBank bank, Long categoryId, List<String> duplicates,
+    public BankResult importBank(ParsedBank bank, Long categoryId, List<String> duplicates,
                                   Map<String, String> seenSourceIds) {
         int success = 0;
         int failed = 0;
@@ -241,7 +241,8 @@ public class BankImporter {
         return buffer.toString();
     }
 
-    private void writeImportLog(ParsedBank bank, BankResult result, List<String> duplicates) {
+    public void writeImportLog(ParsedBank bank, BankResult result, List<String> duplicates,
+                               Long adminId) {
         try {
             Map<String, Object> detail = new LinkedHashMap<>();
             detail.put("bank", bank.getBankName());
@@ -250,11 +251,12 @@ public class BankImporter {
             detail.put("failed", result.failed());
             detail.put("duplicates", duplicates);
             jdbcTemplate.update("""
-                    INSERT INTO import_log (id, file_name, total, success, skipped, fail,
+                    INSERT INTO import_log (id, admin_id, file_name, total, success, skipped, fail,
                         detail_json, create_time, update_time)
-                    VALUES (?, ?, ?, ?, 0, ?, ?, NOW(), NOW())
-                    """, IdWorker.getId(), bank.getFileName(), bank.getQuestions().size(),
-                    result.success(), result.failed(), objectMapper.writeValueAsString(detail));
+                    VALUES (?, ?, ?, ?, ?, 0, ?, ?, NOW(), NOW())
+                    """, IdWorker.getId(), adminId, bank.getFileName(),
+                    bank.getQuestions().size(), result.success(), result.failed(),
+                    objectMapper.writeValueAsString(detail));
         } catch (Exception exception) {
             log.warn("写入导入日志失败: {}", bank.getFileName(), exception);
         }
@@ -285,7 +287,7 @@ public class BankImporter {
         return value == null ? null : Timestamp.valueOf(value);
     }
 
-    private record BankResult(int success, int failed) {
+    public record BankResult(int success, int failed) {
     }
 
     /**

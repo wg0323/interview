@@ -3,6 +3,10 @@ package com.javainterview.question.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.javainterview.audit.constant.AuditTargetType;
+import com.javainterview.audit.service.AuditLogService;
 import com.javainterview.category.entity.Category;
 import com.javainterview.category.service.CategoryService;
 import com.javainterview.common.exception.BizException;
@@ -33,6 +37,7 @@ import com.javainterview.search.converter.QuestionDocumentConverter;
 import com.javainterview.search.constant.SearchOutboxConstant;
 import com.javainterview.search.dto.QuestionDocumentDTO;
 import com.javainterview.search.service.SearchOutboxService;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -42,6 +47,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -49,6 +55,7 @@ import org.springframework.util.StringUtils;
 /**
  * 题目业务实现：C 端只读、后台 CRUD、答案与标签同事务维护、写 search_outbox。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question>
@@ -63,6 +70,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question>
     private final TagService tagService;
     private final CategoryService categoryService;
     private final SearchOutboxService searchOutboxService;
+    private final AuditLogService auditLogService;
+    private final ObjectMapper objectMapper;
 
     @Override
     public PageResult<AppQuestionListItemVO> pageApp(AppQuestionQueryDTO query) {
@@ -137,6 +146,14 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question>
         if (query.getType() != null) {
             checkRange(query.getType(), 1, 3, "题型取值为 1~3");
             wrapper.eq(Question::getType, query.getType());
+        }
+        if (query.getAnswerSourceType() != null) {
+            checkRange(query.getAnswerSourceType(), 0, 2, "答案来源取值为 0~2");
+            wrapper.eq(Question::getAnswerSourceType, query.getAnswerSourceType());
+        }
+        if (query.getReviewStatus() != null) {
+            checkRange(query.getReviewStatus(), 0, 2, "校对状态取值为 0~2");
+            wrapper.eq(Question::getReviewStatus, query.getReviewStatus());
         }
         if (StringUtils.hasText(query.getKeyword())) {
             String keyword = query.getKeyword().trim();
@@ -213,6 +230,34 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question>
         removeById(id);
         questionTagMapper.deleteByQuestionId(id);
         searchOutboxService.deleteByAggregate(SearchOutboxConstant.AGGREGATE_QUESTION, id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void review(Long id, Integer status, String note, Long adminId, String ip) {
+        Question question = getById(id);
+        if (question == null) {
+            throw new BizException(ErrorCode.NOT_FOUND.getCode(), "题目不存在");
+        }
+        question.setReviewStatus(status);
+        question.setReviewNote(note == null ? "" : note.trim());
+        question.setReviewBy(adminId);
+        question.setReviewTime(LocalDateTime.now());
+        updateById(question);
+        auditLogService.record(adminId, "question.review", AuditTargetType.QUESTION, id,
+                reviewDetail(status, note), ip);
+        log.info("题目校对: questionId={}, status={}, adminId={}", id, status, adminId);
+    }
+
+    private String reviewDetail(Integer status, String note) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("status", status);
+        detail.put("note", note == null ? "" : note);
+        try {
+            return objectMapper.writeValueAsString(detail);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("校对审计序列化失败", exception);
+        }
     }
 
     private AdminQuestionDetailVO toAdminDetail(Long id, String categoryName, List<Tag> tags,

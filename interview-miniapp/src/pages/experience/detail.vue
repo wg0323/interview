@@ -86,7 +86,7 @@ import ReportModal from '@/components/ReportModal/ReportModal.vue'
 import type { ExperienceDetail, ExperienceQuestion } from '@/types/api'
 import { ensureLogin } from '@/utils/auth'
 import { ApiError } from '@/utils/request'
-import { back, navigate, toast } from '@/utils/uni'
+import { back, navigate, switchTab, toast } from '@/utils/uni'
 import { onLoad, onShareAppMessage } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 
@@ -185,7 +185,7 @@ async function confirmRemove(): Promise<void> {
 }
 
 function backToList(): void {
-  navigate('/pages/experience/list')
+  switchTab('/pages/experience/list')
 }
 
 onLoad((query) => {

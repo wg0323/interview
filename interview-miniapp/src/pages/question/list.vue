@@ -58,6 +58,10 @@
 
     <view v-if="loadMoreText" class="load-more">{{ loadMoreText }}</view>
 
+    <view v-if="showBackTop" class="back-top" @tap="scrollToTop">
+      <up-icon name="arrow-upward" size="20" color="#0f5d6b" />
+    </view>
+
     <view v-if="showFilter" class="sheet" @tap="showFilter = false">
       <view class="sheet__panel" @tap.stop>
         <view class="sheet__handle"></view>
@@ -99,9 +103,11 @@ import EmptyState from '@/components/EmptyState/EmptyState.vue'
 import QuestionCard from '@/components/QuestionCard/QuestionCard.vue'
 import { APP_CONFIG } from '@/config'
 import type { CategoryItem, QuestionListItem } from '@/types/api'
-import { navigate, toast } from '@/utils/uni'
-import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
+import { navigate, takeTabQuery, toast } from '@/utils/uni'
+import { onLoad, onPageScroll, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
+
+const BACK_TOP_THRESHOLD = 120
 
 const categories = ref<CategoryItem[]>([])
 const questions = ref<QuestionListItem[]>([])
@@ -118,6 +124,7 @@ const error = ref('')
 const showFilter = ref(false)
 const draftDifficulty = ref<number | undefined>()
 const draftType = ref<number | undefined>()
+const showBackTop = ref(false)
 
 const hasFilter = computed(() => difficulty.value !== undefined || type.value !== undefined)
 const loadMoreText = computed(() => {
@@ -219,11 +226,41 @@ function goDetail(item: QuestionListItem): void {
   navigate(`/pages/question/detail?id=${encodeURIComponent(item.id)}`)
 }
 
+function scrollToTop(): void {
+  uni.pageScrollTo({ scrollTop: 0, duration: 300 })
+}
+
+function syncBackTop(): void {
+  uni
+    .createSelectorQuery()
+    .selectViewport()
+    .scrollOffset((result) => {
+      const info = result as { scrollTop?: number }
+      showBackTop.value = (info.scrollTop ?? 0) > BACK_TOP_THRESHOLD
+    })
+    .exec()
+}
+
 onLoad((query) => {
   const categoryId = (query?.categoryId as string | undefined) ?? ''
   activeCategoryId.value = categoryId
   loadCategories()
   loadQuestions(true)
+})
+
+onShow(() => {
+  const pending = takeTabQuery('/pages/question/list')
+  if (pending.categoryId && pending.categoryId !== activeCategoryId.value) {
+    activeCategoryId.value = pending.categoryId
+    loadQuestions(true)
+  }
+  syncBackTop()
+})
+onPageScroll(({ scrollTop }) => {
+  const visible = scrollTop > BACK_TOP_THRESHOLD
+  if (visible !== showBackTop.value) {
+    showBackTop.value = visible
+  }
 })
 onPullDownRefresh(() => loadQuestions(true))
 onReachBottom(() => loadQuestions(false))
@@ -273,6 +310,21 @@ onReachBottom(() => loadQuestions(false))
   text-align: center;
   color: $app-muted;
   font-size: 24rpx;
+}
+
+.back-top {
+  position: fixed;
+  right: 34rpx;
+  bottom: calc(150rpx + env(safe-area-inset-bottom));
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1rpx solid $app-border;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 20rpx rgba(15, 93, 107, 0.12);
 }
 
 .sheet {

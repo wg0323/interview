@@ -5,6 +5,7 @@
 ## 📋 目录
 
 - [项目简介](#项目简介)
+- [界面预览](#界面预览)
 - [技术栈](#技术栈)
 - [项目结构](#项目结构)
 - [环境要求](#环境要求)
@@ -35,10 +36,32 @@
 - [x] 通知与举报：评论回复/审核/纠错/举报四类站内消息、未读角标与全部已读；面经与评论举报，违法违规即隐藏，处置可处罚并通知举报人
 - [x] 后台管理 API：题目/分类 CRUD、面经审核、评论审核与纠错、举报处置、用户检索与处罚、操作日志、敏感词维护
 - [ ] 小程序：消息页与举报入口已接；剩余为管理后台 UI（M3-7）与真机验收
-- [x] 管理后台 UI：`interview-admin` 10 页已接 `/api/admin`（登录、面经、评论、纠错、举报、用户、敏感词、分类、题目、日志）
+- [x] 管理后台 UI：`interview-admin` 11 页已接 `/api/admin`（登录、面经、评论、纠错、举报、用户、敏感词、分类、题目、日志、题库导入）
+- [x] M4 进度：MySQL 备份/恢复实测；`/api/health`、Nginx 配置与临时容器验证；后台 Markdown 导入；题目 AI 答案校对工具（124 项测试）。Windows 主机跳过 systemd 验证
+- [ ] 待人工执行：202 道 AI 补写题抽检标注；M4-5 合规材料与全量验收
 - [x] M3 验收：后端 116 项测试、小程序与后台构建均通过；tech-design 已同步 v0.6
 - [ ] 已知缺口：小程序作者端面经编辑入口（需先让 app 详情返回补充题）
 - [ ] 管理后台：题目、分类、面经审核、评论/纠错、举报、用户、导入、设置
+
+## 界面预览
+
+小程序端覆盖首页聚合、题库筛选、题目详情、全文搜索与面经发布；管理后台支持面经审核与题目 Markdown 全屏编辑。
+
+### 小程序
+
+| 首页 | 题库 | 题目详情 |
+| ---- | ---- | ---- |
+| <img src="assets/miniapp-home.png" width="240" alt="小程序首页：分类入口与最新面经" /> | <img src="assets/miniapp-questions.png" width="240" alt="题库列表：分类、难度、题型筛选" /> | <img src="assets/miniapp-question-detail.png" width="240" alt="题目详情：Markdown 答案与配图" /> |
+
+| 搜索 | 面经 | 发布面经 |
+| ---- | ---- | ---- |
+| <img src="assets/miniapp-search.png" width="240" alt="全文搜索：命中高亮与结果列表" /> | <img src="assets/miniapp-experiences.png" width="240" alt="面经列表：悬浮发布与返回顶部按钮" /> | <img src="assets/miniapp-experience-publish.png" width="240" alt="发布面经：标签折叠选择" /> |
+
+### 管理后台
+
+| 面经审核 | 题目编辑 |
+| ---- | ---- |
+| <img src="assets/admin-experience-review.png" width="420" alt="后台面经审核列表：通过、驳回、下架" /> | <img src="assets/admin-question-edit.png" width="420" alt="后台题目编辑：Markdown 编辑与实时预览" /> |
 
 ## 技术栈
 
@@ -72,6 +95,7 @@ interview/
 │   └── interview-server/     # 启动类与业务模块；application*.yml、logback-spring.xml
 ├── interview-miniapp/        # uni-app 小程序
 ├── interview-admin/          # 管理后台（M3 创建）
+├── assets/                   # README 界面预览截图
 ├── db/                       # 建表与初始化 SQL，人工执行
 ├── deploy/                   # IK 安装说明、Nginx、环境变量样例
 ├── docs/                     # PRD、技术方案、题库素材与静态效果图（mockups/）

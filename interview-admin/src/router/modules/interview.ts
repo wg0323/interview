@@ -72,6 +72,14 @@ const pages = [
     icon: "ri/question-answer-line",
     rank: 9,
     component: () => import("@/views/interview/question/index.vue")
+  },
+  {
+    path: "/import",
+    name: "QuestionImport",
+    title: "题库导入",
+    icon: "ri/upload-cloud-2-line",
+    rank: 10,
+    component: () => import("@/views/interview/import/index.vue")
   }
 ];
 

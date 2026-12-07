@@ -59,7 +59,13 @@
       </template>
     </ListLayout>
 
-    <el-dialog v-model="detailVisible" title="面经详情" width="640px">
+    <el-drawer
+      v-model="detailVisible"
+      title="面经详情"
+      direction="rtl"
+      size="720px"
+      :destroy-on-close="true"
+    >
       <div v-loading="detailLoading">
         <el-descriptions v-if="current" :column="2" border>
           <el-descriptions-item label="公司">
@@ -121,7 +127,7 @@
           />
         </template>
       </div>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 

@@ -15,7 +15,7 @@
     <view class="card mt-24 grid">
       <view v-for="item in navs" :key="item.label" class="grid__item" hover-class="grid__item--hover" @tap="go(item.url)">
         <view class="grid__icon">
-          {{ item.short }}
+          <up-icon :name="item.icon" size="22" color="#0f5d6b" />
           <text v-if="item.badge > 0" class="grid__badge">{{ item.badge > 99 ? '99+' : item.badge }}</text>
         </view>
         <text class="grid__label">{{ item.label }}</text>
@@ -90,15 +90,15 @@ const phoneText = computed(() => {
 })
 
 const navs = computed(() => [
-  { label: '我的面经', short: '经', url: '/pages/me/experiences', badge: 0 },
-  { label: '我的评论', short: '评', url: '/pages/me/comments', badge: 0 },
+  { label: '我的面经', icon: 'file-text', url: '/pages/me/experiences', badge: 0 },
+  { label: '我的评论', icon: 'chat', url: '/pages/me/comments', badge: 0 },
   {
     label: '我的消息',
-    short: '信',
+    icon: 'bell',
     url: '/pages/me/messages',
     badge: profile.value?.unreadMessageCount ?? 0,
   },
-  { label: '生成题单', short: '单', url: '/pages/paper/builder', badge: 0 },
+  { label: '生成题单', icon: 'list', url: '/pages/paper/builder', badge: 0 },
 ])
 
 const settings = [

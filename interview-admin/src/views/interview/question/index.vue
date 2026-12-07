@@ -8,7 +8,7 @@
       :total="total"
       search-placeholder="标题前缀搜索（不支持 % 与 _）"
       :status-options="statusOptions"
-      :action-width="190"
+      :action-width="260"
       :loading="loading"
       :mock-hint="false"
       :page-no="query.pageNo"
@@ -54,6 +54,28 @@
           <el-option label="场景题" :value="2" />
           <el-option label="排查题" :value="3" />
         </el-select>
+        <el-select
+          v-model="query.answerSourceType"
+          placeholder="全部来源"
+          clearable
+          style="width: 120px"
+          @change="onFilterChange"
+        >
+          <el-option label="原文" :value="0" />
+          <el-option label="改写" :value="1" />
+          <el-option label="AI 补写" :value="2" />
+        </el-select>
+        <el-select
+          v-model="query.reviewStatus"
+          placeholder="全部校对"
+          clearable
+          style="width: 120px"
+          @change="onFilterChange"
+        >
+          <el-option label="未校对" :value="0" />
+          <el-option label="通过" :value="1" />
+          <el-option label="存疑" :value="2" />
+        </el-select>
       </template>
       <template #toolbar>
         <el-button type="primary" @click="openCreate">新增题目</el-button>
@@ -66,6 +88,16 @@
       <template #cell-type="{ row }">
         {{ typeLabel(row.type) }}
       </template>
+      <template #cell-answerSourceType="{ row }">
+        <el-tag :type="sourceTagType(row.answerSourceType)" size="small">
+          {{ sourceLabel(row.answerSourceType) }}
+        </el-tag>
+      </template>
+      <template #cell-reviewStatus="{ row }">
+        <el-tag :type="reviewTagType(row.reviewStatus)" size="small">
+          {{ reviewLabel(row.reviewStatus) }}
+        </el-tag>
+      </template>
       <template #cell-status="{ row }">
         <el-tag :type="statusTagType(row.status)" size="small">
           {{ statusLabel(row.status) }}
@@ -74,6 +106,9 @@
       <template #actions-cell="{ row }">
         <el-button link type="primary" size="small" @click="openEdit(row.id)">
           编辑
+        </el-button>
+        <el-button link type="primary" size="small" @click="openReview(row.id)">
+          校对
         </el-button>
         <el-button
           v-if="row.status === 1"
@@ -102,9 +137,9 @@
     <el-dialog
       v-model="dialogVisible"
       :title="editingId ? '编辑题目' : '新增题目'"
-      width="760px"
+      fullscreen
     >
-      <el-form label-width="90px">
+      <el-form label-width="90px" class="question-form">
         <el-form-item label="题目">
           <el-input v-model="form.title" maxlength="255" show-word-limit />
         </el-form-item>
@@ -156,7 +191,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="答案">
+        <el-form-item label="答案" class="answer-form-item">
           <MdEditor
             v-model="form.answerMd"
             language="zh-CN"
@@ -202,6 +237,35 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="reviewVisible" title="内容校对" width="760px">
+      <div v-if="reviewDetail">
+        <h4 class="review-title">{{ reviewDetail.title }}</h4>
+        <MdPreview
+          :model-value="reviewDetail.answerMd"
+          preview-theme="github"
+          class="review-preview"
+        />
+        <el-input
+          v-model="reviewNote"
+          class="mt-3"
+          type="textarea"
+          :rows="2"
+          maxlength="255"
+          show-word-limit
+          placeholder="校对备注（可选）"
+        />
+      </div>
+      <template #footer>
+        <el-button @click="reviewVisible = false">取消</el-button>
+        <el-button type="warning" :loading="reviewing" @click="submitReview(2)">
+          存疑
+        </el-button>
+        <el-button type="success" :loading="reviewing" @click="submitReview(1)">
+          通过
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -214,6 +278,7 @@ import {
   listTags,
   pageQuestions,
   presignImage,
+  reviewQuestion,
   updateQuestion
 } from "@/api/interview";
 import type {
@@ -224,7 +289,7 @@ import type {
   QuestionPayload
 } from "@/api/interview";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { MdEditor } from "md-editor-v3";
+import { MdEditor, MdPreview } from "md-editor-v3";
 import "md-editor-v3/lib/style.css";
 import { onMounted, reactive, ref } from "vue";
 import ListLayout from "../components/ListLayout.vue";
@@ -234,6 +299,8 @@ const columns = [
   { prop: "categoryName", label: "分类", width: 110 },
   { prop: "difficulty", label: "难度", width: 90 },
   { prop: "type", label: "题型", width: 90 },
+  { prop: "answerSourceType", label: "来源", width: 90 },
+  { prop: "reviewStatus", label: "校对", width: 90 },
   { prop: "status", label: "状态", width: 90 },
   { prop: "updateTime", label: "更新时间", width: 170 }
 ];
@@ -266,6 +333,8 @@ const query = reactive({
   categoryId: undefined as string | undefined,
   difficulty: undefined as number | undefined,
   type: undefined as number | undefined,
+  answerSourceType: undefined as number | undefined,
+  reviewStatus: undefined as number | undefined,
   status: undefined as number | undefined,
   pageNo: 1,
   pageSize: 10
@@ -472,6 +541,42 @@ async function onUploadImg(
   }
 }
 
+const reviewVisible = ref(false);
+const reviewing = ref(false);
+const reviewDetail = ref<AdminQuestionDetail | null>(null);
+const reviewNote = ref("");
+const reviewingId = ref("");
+
+async function openReview(id: string) {
+  try {
+    const res = await getAdminQuestion(id);
+    reviewingId.value = id;
+    reviewDetail.value = res.data;
+    reviewNote.value = res.data.reviewNote ?? "";
+    reviewVisible.value = true;
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "详情加载失败");
+  }
+}
+
+async function submitReview(status: 1 | 2) {
+  if (!reviewingId.value) return;
+  reviewing.value = true;
+  try {
+    await reviewQuestion(reviewingId.value, {
+      status,
+      ...(reviewNote.value.trim() ? { note: reviewNote.value.trim() } : {})
+    });
+    ElMessage.success(status === 1 ? "已标记通过" : "已标记存疑");
+    reviewVisible.value = false;
+    load();
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : "操作失败");
+  } finally {
+    reviewing.value = false;
+  }
+}
+
 async function remove(row: AdminQuestionItem) {
   try {
     await ElMessageBox.confirm(`删除题目「${row.title}」？`, "删除题目", {
@@ -519,6 +624,36 @@ function statusTagType(status: number): TagType {
   return map[status] ?? "info";
 }
 
+const sourceLabels: Record<number, string> = {
+  0: "原文",
+  1: "改写",
+  2: "AI 补写"
+};
+
+const reviewLabels: Record<number, string> = {
+  0: "未校对",
+  1: "通过",
+  2: "存疑"
+};
+
+function sourceLabel(type?: number) {
+  return sourceLabels[type ?? -1] ?? "—";
+}
+
+function reviewLabel(status?: number) {
+  return reviewLabels[status ?? -1] ?? "未校对";
+}
+
+function sourceTagType(type?: number): TagType {
+  return type === 2 ? "warning" : type === 1 ? "info" : "success";
+}
+
+function reviewTagType(status?: number): TagType {
+  if (status === 1) return "success";
+  if (status === 2) return "danger";
+  return "info";
+}
+
 onMounted(() => {
   loadOptions();
   load();
@@ -526,8 +661,66 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+/* 全屏弹窗只在右侧内容区展开：遮罩改为跟随内容列定位，而不是铺满整个浏览器窗口 */
+:deep(.el-overlay),
+:deep(.el-overlay-dialog) {
+  position: absolute;
+}
+
+:deep(.el-dialog.is-fullscreen) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:deep(.el-dialog.is-fullscreen .el-dialog__body) {
+  flex: 1;
+  overflow: hidden auto;
+}
+
+.review-title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.review-preview {
+  height: 380px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
+}
+
+/* 表单撑满弹窗主体，答案编辑区吸收剩余高度 */
+.question-form {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 560px;
+}
+
+.answer-form-item {
+  flex: 1;
+  min-height: 440px;
+
+  :deep(.el-form-item__content) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
 .answer-editor {
+  flex: 1;
   width: 100%;
-  height: 440px;
+  height: 100%;
+  min-height: 0;
+
+  :deep(.md-editor-footer) {
+    height: 32px;
+    padding-bottom: 8px;
+  }
 }
 </style>
