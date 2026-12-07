@@ -118,6 +118,28 @@ class PureHttp {
     instance.interceptors.response.use(
       (response: PureHttpResponse) => {
         const $config = response.config;
+        const body: any = response.data;
+        // 后端统一响应体 { code, message, data } 适配为 success + data
+        if (
+          body &&
+          typeof body.code === "number" &&
+          Object.prototype.hasOwnProperty.call(body, "message")
+        ) {
+          if (body.code === 0) {
+            return {
+              success: true,
+              code: body.code,
+              message: body.message,
+              data: body.data
+            };
+          }
+          if (body.code === 40100) {
+            useUserStoreHook().logOut();
+          }
+          const bizError: any = new Error(body.message || "请求失败");
+          bizError.code = body.code;
+          return Promise.reject(bizError);
+        }
         // 优先判断post/get等方法是否传入回调，否则执行初始化设置等回调
         if (typeof $config.beforeResponseCallback === "function") {
           $config.beforeResponseCallback(response);
@@ -132,6 +154,15 @@ class PureHttp {
       (error: PureHttpError) => {
         const $error = error;
         $error.isCancelRequest = Axios.isCancel($error);
+        if ($error.response?.status === 401) {
+          useUserStoreHook().logOut();
+        }
+        const payload: any = $error.response?.data;
+        if (payload && typeof payload.code === "number") {
+          const bizError: any = new Error(payload.message || "请求失败");
+          bizError.code = payload.code;
+          return Promise.reject(bizError);
+        }
         // 所有的响应异常 区分来源为取消请求/非取消请求
         return Promise.reject($error);
       }

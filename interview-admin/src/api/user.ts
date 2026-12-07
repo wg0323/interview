@@ -17,7 +17,7 @@ export type UserResult = {
     accessToken: string;
     /** 用于调用刷新`accessToken`的接口时所需的`token` */
     refreshToken: string;
-    /** `accessToken`的过期时间（格式'xxxx/xx/xx xx:xx:xx'） */
+    /** `accessToken`的过期时间 */
     expires: Date;
   };
 };
@@ -25,21 +25,48 @@ export type UserResult = {
 export type RefreshTokenResult = {
   success: boolean;
   data: {
-    /** `token` */
     accessToken: string;
-    /** 用于调用刷新`accessToken`的接口时所需的`token` */
     refreshToken: string;
-    /** `accessToken`的过期时间（格式'xxxx/xx/xx xx:xx:xx'） */
     expires: Date;
   };
 };
 
-/** 登录 */
-export const getLogin = (data?: object) => {
-  return http.request<UserResult>("post", "/login", { data });
+type AdminLoginPayload = {
+  accessToken: string;
+  expiresIn: number;
+  admin: {
+    id: string;
+    username: string;
+  };
 };
 
-/** 刷新`token` */
+/** 登录：管理员接口返回 token 与管理员信息，这里适配成模板的用户结构 */
+export const getLogin = async (data?: {
+  username: string;
+  password: string;
+}): Promise<UserResult> => {
+  const res = await http.request<{ success: boolean; data: AdminLoginPayload }>(
+    "post",
+    "/api/admin/auth/login",
+    { data }
+  );
+  const payload = res.data;
+  return {
+    success: true,
+    data: {
+      avatar: "",
+      username: payload.admin.username,
+      nickname: payload.admin.username,
+      roles: ["admin"],
+      permissions: [],
+      accessToken: payload.accessToken,
+      refreshToken: "",
+      expires: new Date(Date.now() + payload.expiresIn * 1000)
+    }
+  };
+};
+
+/** 刷新`token`（当前后端未提供，保留模板占位） */
 export const refreshTokenApi = (data?: object) => {
   return http.request<RefreshTokenResult>("post", "/refresh-token", { data });
 };

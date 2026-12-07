@@ -13,10 +13,12 @@
     <el-card shadow="never">
       <div class="admin-page__toolbar">
         <el-input
+          v-if="searchable"
           v-model="keyword"
           :placeholder="searchPlaceholder"
           clearable
           class="admin-page__search"
+          @keyup.enter="submit"
         />
         <el-select
           v-if="statusOptions.length"
@@ -32,14 +34,15 @@
             :value="item.value"
           />
         </el-select>
-        <el-button type="primary">查询</el-button>
-        <el-button>重置</el-button>
+        <slot name="filters" />
+        <el-button type="primary" @click="submit">查询</el-button>
+        <el-button @click="reset">重置</el-button>
         <span class="admin-page__spacer"></span>
-        <span class="admin-page__mock">静态稿 · 示例数据</span>
+        <span v-if="mockHint" class="admin-page__mock">静态稿 · 示例数据</span>
         <slot name="toolbar" />
       </div>
 
-      <el-table :data="rows" border stripe>
+      <el-table v-loading="loading" :data="rows" border stripe>
         <el-table-column
           v-for="column in columns"
           :key="column.prop"
@@ -72,7 +75,9 @@
           background
           layout="total, prev, pager, next"
           :total="total"
-          :page-size="10"
+          :page-size="pageSize"
+          :current-page="pageNo"
+          @current-change="changePage"
         />
       </div>
     </el-card>
@@ -89,7 +94,7 @@ interface Column {
   minWidth?: number;
 }
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string;
     description?: string;
@@ -99,20 +104,49 @@ withDefaults(
     searchPlaceholder?: string;
     statusOptions?: { label: string; value: number }[];
     actionWidth?: number;
+    loading?: boolean;
+    searchable?: boolean;
+    pageNo?: number;
+    pageSize?: number;
+    mockHint?: boolean;
   }>(),
   {
     description: "",
     total: 0,
     searchPlaceholder: "输入关键词搜索",
     statusOptions: () => [],
-    actionWidth: 260
+    actionWidth: 260,
+    loading: false,
+    searchable: true,
+    pageNo: 1,
+    pageSize: 10,
+    mockHint: true
   }
 );
+
+const emit = defineEmits<{
+  search: [query: { keyword: string; status?: number }];
+  pageChange: [page: number];
+}>();
 
 const slots = useSlots();
 const hasActions = Boolean(slots["actions-cell"]);
 const keyword = ref("");
 const status = ref<number | undefined>();
+
+function submit() {
+  emit("search", { keyword: keyword.value, status: status.value });
+}
+
+function reset() {
+  keyword.value = "";
+  status.value = undefined;
+  submit();
+}
+
+function changePage(page: number) {
+  emit("pageChange", page);
+}
 </script>
 
 <style lang="scss" scoped>

@@ -127,6 +127,26 @@ class AdminManagementApiTest {
     }
 
     @Test
+    void should_presign_answer_image_when_admin() throws Exception {
+        ApiResponse response = client.post("/api/admin/storage/images/presign",
+                client.adminToken(), client.writeJson(Map.of("contentType", "image/png")));
+
+        assertEquals(0, response.body().path("code").asInt());
+        assertTrue(response.body().path("data").path("objectKey").asText()
+                .startsWith("images/"));
+        assertTrue(response.body().path("data").path("publicUrl").asText()
+                .contains("/images/"));
+    }
+
+    @Test
+    void should_reject_presign_when_content_type_invalid() throws Exception {
+        ApiResponse response = client.post("/api/admin/storage/images/presign",
+                client.adminToken(), client.writeJson(Map.of("contentType", "application/pdf")));
+
+        assertEquals(40000, response.body().path("code").asInt());
+    }
+
+    @Test
     void should_take_effect_immediately_when_sensitive_word_added() throws Exception {
         String token = loginBound();
         String word = "zz敏感词" + UUID.randomUUID().toString().substring(0, 6);

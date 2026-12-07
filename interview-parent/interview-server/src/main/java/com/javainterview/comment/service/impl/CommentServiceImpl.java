@@ -219,6 +219,13 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment>
         if (query.getTargetType() != null) {
             wrapper.eq(Comment::getTargetType, query.getTargetType());
         }
+        if (query.getTargetId() != null) {
+            wrapper.eq(Comment::getTargetId, query.getTargetId());
+        }
+        if (query.getCorrectionStatus() != null) {
+            wrapper.eq(Comment::getCorrectionStatus, query.getCorrectionStatus())
+                    .ne(Comment::getStatus, CommentStatus.DELETED);
+        }
         wrapper.orderByDesc(Comment::getCreateTime).orderByDesc(Comment::getId);
         IPage<Comment> page = page(new Page<>(pageNo, pageSize), wrapper);
         Map<Long, AppUser> authors = usersOf(page.getRecords().stream()

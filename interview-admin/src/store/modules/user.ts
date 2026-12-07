@@ -68,7 +68,20 @@ export const useUserStore = defineStore("pure-user", {
       return new Promise<UserResult>((resolve, reject) => {
         getLogin(data)
           .then(data => {
-            if (data?.success) setToken(data.data);
+            if (data?.success) {
+              setToken(data.data);
+              storageLocal().setItem(userKey, {
+                avatar: data.data.avatar,
+                username: data.data.username,
+                nickname: data.data.nickname,
+                roles: data.data.roles,
+                permissions: data.data.permissions
+              } as any);
+              this.SET_USERNAME(data.data.username);
+              this.SET_NICKNAME(data.data.nickname);
+              this.SET_ROLES(data.data.roles);
+              this.SET_PERMS(data.data.permissions);
+            }
             resolve(data);
           })
           .catch(error => {

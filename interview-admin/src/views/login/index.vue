@@ -13,8 +13,6 @@ import { useUserStoreHook } from "@/store/modules/user";
 import { bg, avatar, illustration } from "./utils/static";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import { useDataThemeChange } from "@/layout/hooks/useDataThemeChange";
-import { setToken, userKey } from "@/utils/auth";
-import { storageLocal } from "@pureadmin/utils";
 import { usePermissionStoreHook } from "@/store/modules/permission";
 
 import dayIcon from "@/assets/svg/day.svg?component";
@@ -43,52 +41,36 @@ const ruleForm = reactive({
   password: "123456"
 });
 
-/** 静态稿评审入口：写入本地预览令牌并进入首个业务页，不调用后端 */
-const enterDemo = () => {
-  setToken({
-    accessToken: "static-preview",
-    refreshToken: "",
-    expires: new Date(Date.now() + 86400000)
-  } as any);
-  storageLocal().setItem(userKey, {
-    username: "admin",
-    nickname: "管理员",
-    avatar: "",
-    roles: ["admin"],
-    permissions: []
-  });
-  usePermissionStoreHook().handleWholeMenus([]);
-  router.push("/experience");
-};
-
 const onLogin = async (formEl: FormInstance | undefined) => {
   if (!formEl) return;
-  await formEl.validate(valid => {
-    if (valid) {
-      loading.value = true;
-      useUserStoreHook()
-        .loginByUsername({
-          username: ruleForm.username,
-          password: ruleForm.password
-        })
-        .then(res => {
-          if (res.success) {
-            // 本后台使用静态路由，不加载后端动态路由
-            usePermissionStoreHook().handleWholeMenus([]);
-            disabled.value = true;
-            router
-              .push("/experience")
-              .then(() => {
-                message("登录成功", { type: "success" });
-              })
-              .finally(() => (disabled.value = false));
-          } else {
-            message("登录失败", { type: "error" });
-          }
-        })
-        .finally(() => (loading.value = false));
-    }
-  });
+  const valid = await formEl.validate().catch(() => false);
+  if (valid) {
+    loading.value = true;
+    useUserStoreHook()
+      .loginByUsername({
+        username: ruleForm.username,
+        password: ruleForm.password
+      })
+      .then(res => {
+        if (res.success) {
+          // 本后台使用静态路由，不加载后端动态路由
+          usePermissionStoreHook().handleWholeMenus([]);
+          disabled.value = true;
+          router
+            .push("/experience")
+            .then(() => {
+              message("登录成功", { type: "success" });
+            })
+            .finally(() => (disabled.value = false));
+        } else {
+          message("登录失败", { type: "error" });
+        }
+      })
+      .catch(error => {
+        message(error?.message || "登录失败", { type: "error" });
+      })
+      .finally(() => (loading.value = false));
+  }
 };
 
 const immediateDebounce: any = debounce(
@@ -179,17 +161,6 @@ useEventListener(document, "keydown", ({ code }) => {
                 @click="onLogin(ruleFormRef)"
               >
                 登录
-              </el-button>
-            </Motion>
-
-            <Motion :delay="300">
-              <el-button
-                class="w-full mt-2!"
-                text
-                type="primary"
-                @click="enterDemo"
-              >
-                静态稿预览入口（免登录）
               </el-button>
             </Motion>
           </el-form>
