@@ -72,10 +72,9 @@ interview/
 │   └── interview-server/     # 启动类与业务模块；application*.yml、logback-spring.xml
 ├── interview-miniapp/        # uni-app 小程序
 ├── interview-admin/          # 管理后台（M3 创建）
-├── assets/                   # 设计稿、静态稿、分类图等 UI 资源（mockups/）
 ├── db/                       # 建表与初始化 SQL，人工执行
 ├── deploy/                   # IK 安装说明、Nginx、环境变量样例
-├── docs/                     # PRD、技术方案、题库素材
+├── docs/                     # PRD、技术方案、题库素材与静态效果图（mockups/）
 └── logs/                     # 运行日志（git 忽略）
 ```
 
@@ -148,7 +147,7 @@ corepack pnpm dev:mp-weixin
 
 微信开发者工具导入 `interview-miniapp/dist/dev/mp-weixin`，AppID 使用 `wxa4bcf3ff846e14d3`；开发阶段关闭“合法域名校验”，并确保后端 `8080` 与 MinIO `9000` 可访问。若开发者工具暂时拿不到 `wx.login` 的有效 code，可用 `--wechat.mock-enabled=true` 启动后端临时走 UI。
 
-`interview-admin/` 仍属 M3，当前只有静态原型，见 `assets/mockups/admin/`。
+`interview-admin/` 仍属 M3，当前只有静态原型，见 `docs/mockups/admin/`。
 
 ## 配置说明
 
