@@ -1,5 +1,11 @@
 import { APP_CONFIG } from '@/config'
-import { clearAuthStorage, getToken } from './auth-storage'
+import { useUserStore } from '@/store/user'
+import {
+  getDeviceId,
+  getRefreshToken,
+  getToken,
+  saveSession,
+} from './auth-storage'
 import { contentDigest, createIdempotencyKey } from './idempotency'
 
 export class ApiError extends Error {
@@ -31,8 +37,22 @@ interface ResultBody<T> {
   data: T
 }
 
+interface RawResponse<T> {
+  statusCode: number
+  body: ResultBody<T> | null
+}
+
+interface RefreshedTokens {
+  accessToken: string
+  refreshToken: string
+}
+
 function isAuthPath(url: string): boolean {
-  return url === '/api/app/auth/login' || url === '/api/app/auth/logout'
+  return (
+    url === '/api/app/auth/login' ||
+    url === '/api/app/auth/logout' ||
+    url === '/api/app/auth/refresh'
+  )
 }
 
 function isBusinessWrite(method: HttpMethod, url: string): boolean {
@@ -56,7 +76,7 @@ function parseBody<T>(raw: unknown): ResultBody<T> | null {
   return null
 }
 
-export async function request<T>(options: RequestOptions): Promise<T> {
+function sendOnce<T>(options: RequestOptions, token: string): Promise<RawResponse<T>> {
   const method = options.method ?? 'GET'
   const bodyText =
     options.data === undefined
@@ -69,7 +89,6 @@ export async function request<T>(options: RequestOptions): Promise<T> {
   if (bodyText) {
     header['Content-Type'] = 'application/json'
   }
-  const token = getToken()
   if (token && options.auth !== false) {
     header.Authorization = `Bearer ${token}`
   }
@@ -80,42 +99,92 @@ export async function request<T>(options: RequestOptions): Promise<T> {
     }
   }
 
-  let response: UniApp.RequestSuccessCallbackResult
-  try {
-    response = await new Promise<UniApp.RequestSuccessCallbackResult>((resolve, reject) => {
-      uni.request({
-        url: `${APP_CONFIG.baseUrl}${options.url}`,
-        method,
-        header,
-        data: bodyText || undefined,
-        timeout: APP_CONFIG.timeout,
-        success: resolve,
-        fail: () => reject(new ApiError(-1, '网络异常，请稍后重试')),
-      })
+  return new Promise<RawResponse<T>>((resolve, reject) => {
+    uni.request({
+      url: `${APP_CONFIG.baseUrl}${options.url}`,
+      method,
+      header,
+      data: bodyText || undefined,
+      timeout: APP_CONFIG.timeout,
+      success: (response) => {
+        resolve({
+          statusCode: response.statusCode,
+          body: parseBody<T>(response.data),
+        })
+      },
+      fail: () => reject(new ApiError(-1, '网络异常，请稍后重试')),
     })
-  } catch (error) {
+  }).catch((error: unknown) => {
     if (error instanceof ApiError) {
       throw error
     }
     throw new ApiError(-1, '网络异常，请稍后重试')
+  })
+}
+
+let refreshPromise: Promise<boolean> | null = null
+
+/** 用 refresh token 换新的一对令牌；直连避免与请求封装互相依赖 */
+export function refreshSession(): Promise<boolean> {
+  const refreshToken = getRefreshToken()
+  if (!refreshToken) {
+    return Promise.resolve(false)
+  }
+  if (refreshPromise) {
+    return refreshPromise
+  }
+  refreshPromise = new Promise<boolean>((resolve) => {
+    uni.request({
+      url: `${APP_CONFIG.baseUrl}/api/app/auth/refresh`,
+      method: 'POST',
+      header: { 'Content-Type': 'application/json' },
+      data: JSON.stringify({ refreshToken, deviceId: getDeviceId() }),
+      timeout: APP_CONFIG.timeout,
+      success: (response) => {
+        const body = parseBody<RefreshedTokens>(response.data)
+        if (response.statusCode === 200 && body?.code === 0 && body.data?.accessToken) {
+          saveSession(body.data.accessToken, body.data.refreshToken)
+          resolve(true)
+          return
+        }
+        resolve(false)
+      },
+      fail: () => resolve(false),
+    })
+  })
+  refreshPromise.finally(() => {
+    refreshPromise = null
+  })
+  return refreshPromise
+}
+
+export async function request<T>(options: RequestOptions): Promise<T> {
+  const authRequest = isAuthPath(options.url)
+  let result = await sendOnce<T>(options, getToken())
+  const unauthorized = result.statusCode === 401 || result.body?.code === 40100
+  if (unauthorized && !authRequest && options.auth !== false) {
+    if (await refreshSession()) {
+      result = await sendOnce<T>(options, getToken())
+    }
   }
 
-  const body = parseBody<T>(response.data)
-  if (response.statusCode === 401 || body?.code === 40100) {
-    clearAuthStorage()
-    throw new ApiError(40100, '登录已过期，请重新进入小程序', response.statusCode)
+  const body = result.body
+  if (!authRequest && (result.statusCode === 401 || body?.code === 40100)) {
+    // 同时清 Pinia，否则内存里残留的 token/user 会让 ensureLogin 认为仍登录
+    useUserStore().clear()
+    throw new ApiError(40100, '登录已过期，请重新进入小程序', result.statusCode)
   }
   if (!body) {
     throw new ApiError(
-      response.statusCode,
-      response.statusCode >= 200 && response.statusCode < 300
+      result.statusCode,
+      result.statusCode >= 200 && result.statusCode < 300
         ? '服务返回格式异常'
-        : `服务暂不可用（${response.statusCode}）`,
-      response.statusCode,
+        : `服务暂不可用（${result.statusCode}）`,
+      result.statusCode,
     )
   }
   if (body.code !== 0) {
-    throw new ApiError(body.code, body.message || '请求失败', response.statusCode)
+    throw new ApiError(body.code, body.message || '请求失败', result.statusCode)
   }
   return body.data
 }

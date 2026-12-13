@@ -1,5 +1,7 @@
 server:
   port: 8080
+  # 反代后取真实 IP：登录限流与审计按来源 IP 统计
+  forward-headers-strategy: framework
   servlet:
     encoding:
       charset: UTF-8
@@ -59,13 +61,53 @@ search:
     poll-interval-ms: 5000
     max-retry-count: 8
 
-security:
-  jwt:
+app:
+  auth:
     issuer: interview
-    # 开发占位密钥，生产必须由外部配置覆盖
-    secret: interview-dev-only-secret-key-please-change-2026
-    app-ttl: 7d
-    admin-ttl: 12h
+    key-id: k1
+    # 开发占位密钥，生产必须由外部配置覆盖；不足 32 字节启动失败
+    secret: ${AUTH_SECRET:interview-dev-only-secret-key-please-change-2026}
+    refresh-grace: 30s
+    max-sessions-per-client: 5
+    # 项目已有 JacksonConfig 的 Long→String，关闭 starter 的重复注册
+    long-to-string: false
+    # 公共读接口只放行 GET/HEAD；写接口仍需要端角色
+    permit-get-paths:
+      - /api/health
+      - /api/app/categories
+      - /api/app/categories/**
+      - /api/app/questions
+      - /api/app/questions/**
+      - /api/app/papers/**
+      - /api/app/experiences
+      - /api/app/experiences/**
+      - /api/app/tags
+      - /api/app/comments
+      - /api/app/search
+      - /api/app/search/**
+    cookie:
+      secure: true
+      same-site: Strict
+    # 滑块一期关闭，仅保留账号/IP 登录限流
+    captcha:
+      enabled: false
+    clients:
+      admin:
+        path: /api/admin/auth
+        audience: admin
+        transport: cookie
+        grants: [password]
+        access-ttl: 30m
+        refresh-idle-ttl: 2h
+        refresh-absolute-ttl: 8h
+      app:
+        path: /api/app/auth
+        audience: app
+        transport: body
+        grants: [wechat_openid]
+        access-ttl: 30m
+        refresh-idle-ttl: 7d
+        refresh-absolute-ttl: 30d
 
 idempotent:
   min-key-length: 8

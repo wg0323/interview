@@ -7,8 +7,8 @@ export interface DataInfo<T> {
   accessToken: string;
   /** `accessToken`的过期时间（时间戳） */
   expires: T;
-  /** 用于调用刷新accessToken的接口时所需的token */
-  refreshToken: string;
+  /** body 模式才有；cookie 模式为空 */
+  refreshToken?: string;
   /** 头像 */
   avatar?: string;
   /** 用户名 */
@@ -22,7 +22,6 @@ export interface DataInfo<T> {
 }
 
 export const userKey = "user-info";
-export const TokenKey = "authorized-token";
 /**
  * 通过`multiple-tabs`是否在`cookie`中，判断用户是否已经登录系统，
  * 从而支持多标签页打开已经登录的系统后无需再登录。
@@ -31,33 +30,36 @@ export const TokenKey = "authorized-token";
  * */
 export const multipleTabsKey = "multiple-tabs";
 
-/** 获取`token` */
-export function getToken(): DataInfo<number> {
-  // 此处与`TokenKey`相同，此写法解决初始化时`Cookies`中不存在`TokenKey`报错
-  return Cookies.get(TokenKey)
-    ? JSON.parse(Cookies.get(TokenKey))
-    : storageLocal().getItem(userKey);
+/** access token 只放内存，刷新页面后由 HttpOnly refresh Cookie 换新 */
+let accessToken = "";
+let accessExpires = 0;
+
+export function getAccessToken(): string {
+  return accessToken;
 }
 
-/**
- * @description 设置`token`以及一些必要信息并采用无感刷新`token`方案
- * 无感刷新：后端返回`accessToken`（访问接口使用的`token`）、`refreshToken`（用于调用刷新`accessToken`的接口时所需的`token`，`refreshToken`的过期时间（比如30天）应大于`accessToken`的过期时间（比如2小时））、`expires`（`accessToken`的过期时间）
- * 将`accessToken`、`expires`、`refreshToken`这三条信息放在key值为authorized-token的cookie里（过期自动销毁）
- * 将`avatar`、`username`、`nickname`、`roles`、`permissions`、`refreshToken`、`expires`这七条信息放在key值为`user-info`的localStorage里（利用`multipleTabsKey`当浏览器完全关闭后自动销毁）
- */
+/** 预留 30 秒提前量，避免请求在途中过期 */
+export function isAccessTokenExpired(): boolean {
+  return !accessToken || accessExpires - Date.now() <= 30000;
+}
+
+export function setAccessToken(token: string, expiresInSeconds: number): void {
+  accessToken = token;
+  accessExpires = Date.now() + expiresInSeconds * 1000;
+}
+
+export function clearAccessToken(): void {
+  accessToken = "";
+  accessExpires = 0;
+}
+
+/** 登录成功后写入内存 token、登录标记与本地用户信息 */
 export function setToken(data: DataInfo<Date>) {
-  let expires = 0;
-  const { accessToken, refreshToken } = data;
+  const expires = new Date(data.expires).getTime();
+  accessToken = data.accessToken;
+  accessExpires = Number.isFinite(expires) ? expires : 0;
+
   const { isRemembered, loginDay } = useUserStoreHook();
-  expires = new Date(data.expires).getTime(); // 如果后端直接设置时间戳，将此处代码改为expires = data.expires，然后把上面的DataInfo<Date>改成DataInfo<number>即可
-  const cookieString = JSON.stringify({ accessToken, expires, refreshToken });
-
-  expires > 0
-    ? Cookies.set(TokenKey, cookieString, {
-        expires: (expires - Date.now()) / 86400000
-      })
-    : Cookies.set(TokenKey, cookieString);
-
   Cookies.set(
     multipleTabsKey,
     "true",
@@ -68,56 +70,25 @@ export function setToken(data: DataInfo<Date>) {
       : {}
   );
 
-  function setUserKey({ avatar, username, nickname, roles, permissions }) {
-    useUserStoreHook().SET_AVATAR(avatar);
-    useUserStoreHook().SET_USERNAME(username);
-    useUserStoreHook().SET_NICKNAME(nickname);
-    useUserStoreHook().SET_ROLES(roles);
-    useUserStoreHook().SET_PERMS(permissions);
-    storageLocal().setItem(userKey, {
-      refreshToken,
-      expires,
-      avatar,
-      username,
-      nickname,
-      roles,
-      permissions
-    });
-  }
-
-  if (data.username && data.roles) {
-    const { username, roles } = data;
-    setUserKey({
-      avatar: data?.avatar ?? "",
-      username,
-      nickname: data?.nickname ?? "",
-      roles,
-      permissions: data?.permissions ?? []
-    });
-  } else {
-    const avatar =
-      storageLocal().getItem<DataInfo<number>>(userKey)?.avatar ?? "";
-    const username =
-      storageLocal().getItem<DataInfo<number>>(userKey)?.username ?? "";
-    const nickname =
-      storageLocal().getItem<DataInfo<number>>(userKey)?.nickname ?? "";
-    const roles =
-      storageLocal().getItem<DataInfo<number>>(userKey)?.roles ?? [];
-    const permissions =
-      storageLocal().getItem<DataInfo<number>>(userKey)?.permissions ?? [];
-    setUserKey({
-      avatar,
-      username,
-      nickname,
-      roles,
-      permissions
-    });
-  }
+  const stored = storageLocal().getItem<DataInfo<number>>(userKey);
+  const userInfo = {
+    avatar: data.avatar ?? stored?.avatar ?? "",
+    username: data.username ?? stored?.username ?? "",
+    nickname: data.nickname ?? stored?.nickname ?? "",
+    roles: data.roles ?? stored?.roles ?? [],
+    permissions: data.permissions ?? stored?.permissions ?? []
+  };
+  useUserStoreHook().SET_AVATAR(userInfo.avatar);
+  useUserStoreHook().SET_USERNAME(userInfo.username);
+  useUserStoreHook().SET_NICKNAME(userInfo.nickname);
+  useUserStoreHook().SET_ROLES(userInfo.roles);
+  useUserStoreHook().SET_PERMS(userInfo.permissions);
+  storageLocal().setItem(userKey, userInfo);
 }
 
-/** 删除`token`以及key值为`user-info`的localStorage信息 */
+/** 删除内存 token、登录标记与本地用户信息 */
 export function removeToken() {
-  Cookies.remove(TokenKey);
+  clearAccessToken();
   Cookies.remove(multipleTabsKey);
   storageLocal().removeItem(userKey);
 }

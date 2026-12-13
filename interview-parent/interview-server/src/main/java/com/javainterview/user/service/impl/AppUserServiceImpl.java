@@ -1,6 +1,7 @@
 package com.javainterview.user.service.impl;
 
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.example.auth.core.session.SessionService;
 import com.javainterview.common.exception.BizException;
 import com.javainterview.common.exception.ErrorCode;
 import com.javainterview.common.util.PhoneUtils;
@@ -15,6 +16,7 @@ import com.javainterview.user.utils.PhoneCrypto;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -32,6 +34,8 @@ public class AppUserServiceImpl extends ServiceImpl<AppUserMapper, AppUser>
 
     private final PhoneCrypto phoneCrypto;
     private final ContentSecurityService contentSecurityService;
+    /** SessionService 反向依赖 AuthStateProvider → AppUserService，用 Provider 延迟取避免循环依赖 */
+    private final ObjectProvider<SessionService> sessionServiceProvider;
 
     @Override
     public AppUser findOrCreateByOpenid(String openid) {
@@ -132,11 +136,14 @@ public class AppUserServiceImpl extends ServiceImpl<AppUserMapper, AppUser>
             case "mute7" -> applyMute(userId, now.plusDays(7));
             case "mute30" -> applyMute(userId, now.plusDays(30));
             case "muteForever" -> applyMute(userId, null);
-            case "ban" -> lambdaUpdate()
-                    .eq(AppUser::getId, userId)
-                    .set(AppUser::getStatus, UserStatus.BANNED)
-                    .set(AppUser::getMuteUntil, null)
-                    .update();
+            case "ban" -> {
+                lambdaUpdate()
+                        .eq(AppUser::getId, userId)
+                        .set(AppUser::getStatus, UserStatus.BANNED)
+                        .set(AppUser::getMuteUntil, null)
+                        .update();
+                sessionServiceProvider.getObject().revokeUser(userId, "ADMIN");
+            }
             case "unban" -> lambdaUpdate()
                     .eq(AppUser::getId, userId)
                     .set(AppUser::getStatus, UserStatus.NORMAL)

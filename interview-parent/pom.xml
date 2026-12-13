@@ -34,6 +34,7 @@
     <knife4j.version>5.9.2</knife4j.version>
     <redisson.version>3.52.0</redisson.version>
     <jjwt.version>0.13.0</jjwt.version>
+    <auth.version>1.1.0</auth.version>
     <minio.version>8.6.0</minio.version>
     <twelvemonkeys.version>3.15.3</twelvemonkeys.version>
     <elasticsearch-rest.version>7.12.1</elasticsearch-rest.version>
@@ -52,6 +53,11 @@
         <groupId>com.javainterview</groupId>
         <artifactId>interview-framework</artifactId>
         <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.example.auth</groupId>
+        <artifactId>auth-web</artifactId>
+        <version>${auth.version}</version>
       </dependency>
       <dependency>
         <groupId>com.baomidou</groupId>

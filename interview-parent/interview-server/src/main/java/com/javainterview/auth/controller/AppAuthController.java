@@ -1,9 +1,6 @@
 package com.javainterview.auth.controller;
 
-import com.javainterview.auth.dto.AppLoginDTO;
 import com.javainterview.auth.dto.WechatPhoneDTO;
-import com.javainterview.auth.service.AppAuthService;
-import com.javainterview.auth.vo.AppLoginVO;
 import com.javainterview.common.exception.BizException;
 import com.javainterview.common.exception.ErrorCode;
 import com.javainterview.common.response.Result;
@@ -29,25 +26,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 小程序认证入口。
+ * 小程序账号能力；登录、刷新、登出由 auth-starter 按 {@code /api/app/auth/**} 自动注册。
  */
-@Tag(name = "小程序认证", description = "微信静默登录、手机号绑定与退出登录")
+@Tag(name = "小程序认证", description = "手机号绑定")
 @RestController
 @RequestMapping("/api/app/auth")
 @RequiredArgsConstructor
 public class AppAuthController {
 
-    private final AppAuthService appAuthService;
     private final PhoneBindService phoneBindService;
     private final CurrentUserProvider currentUserProvider;
-
-    @Operation(summary = "小程序静默登录",
-            description = "用 wx.login 的 code 换取 openid，首次登录自动建号；认证接口不接入幂等")
-    @ApiResponse(responseCode = "200", description = "登录成功，返回访问令牌与用户资料")
-    @PostMapping("/login")
-    public Result<AppLoginVO> login(@Valid @RequestBody AppLoginDTO dto) {
-        return Result.ok(appAuthService.login(dto));
-    }
 
     @Operation(summary = "绑定手机号",
             description = "用 getPhoneNumber 的 code 换取手机号；已绑其他账号的手机号返回 409")
@@ -68,14 +56,5 @@ public class AppAuthController {
         }
         return Result.ok(AppUserConverter.toVO(
                 phoneBindService.bindByWechatCode(loginUser.id(), dto.getCode())));
-    }
-
-    @Operation(summary = "退出登录", description = "将当前令牌从 Redis 白名单移除，令牌立即失效")
-    @ApiResponse(responseCode = "200", description = "退出成功")
-    @SecurityRequirement(name = OpenApiConfig.SECURITY_SCHEME)
-    @PostMapping("/logout")
-    public Result<Void> logout() {
-        appAuthService.logout();
-        return Result.ok();
     }
 }

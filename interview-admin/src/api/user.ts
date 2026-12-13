@@ -15,32 +15,25 @@ export type UserResult = {
     permissions: Array<string>;
     /** `token` */
     accessToken: string;
-    /** 用于调用刷新`accessToken`的接口时所需的`token` */
+    /** body 模式才有；管理端走 HttpOnly Cookie，固定为空 */
     refreshToken: string;
     /** `accessToken`的过期时间 */
     expires: Date;
   };
 };
 
-export type RefreshTokenResult = {
-  success: boolean;
-  data: {
-    accessToken: string;
-    refreshToken: string;
-    expires: Date;
-  };
-};
-
 type AdminLoginPayload = {
   accessToken: string;
+  tokenType: string;
   expiresIn: number;
-  admin: {
+  user: {
     id: string;
-    username: string;
+    clientId: string;
+    displayName: string;
   };
 };
 
-/** 登录：管理员接口返回 token 与管理员信息，这里适配成模板的用户结构 */
+/** 登录：starter 返回 accessToken + 用户摘要，refreshToken 写入 HttpOnly Cookie */
 export const getLogin = async (data?: {
   username: string;
   password: string;
@@ -48,15 +41,15 @@ export const getLogin = async (data?: {
   const res = await http.request<{ success: boolean; data: AdminLoginPayload }>(
     "post",
     "/api/admin/auth/login",
-    { data }
+    { data: { grantType: "password", ...data } }
   );
   const payload = res.data;
   return {
     success: true,
     data: {
       avatar: "",
-      username: payload.admin.username,
-      nickname: payload.admin.username,
+      username: payload.user.displayName,
+      nickname: payload.user.displayName,
       roles: ["admin"],
       permissions: [],
       accessToken: payload.accessToken,
@@ -66,7 +59,7 @@ export const getLogin = async (data?: {
   };
 };
 
-/** 刷新`token`（当前后端未提供，保留模板占位） */
-export const refreshTokenApi = (data?: object) => {
-  return http.request<RefreshTokenResult>("post", "/refresh-token", { data });
+/** 登出：撤销当前会话并清除 refresh Cookie */
+export const logoutApi = () => {
+  return http.request<{ success: boolean }>("post", "/api/admin/auth/logout");
 };

@@ -1,6 +1,6 @@
 package com.javainterview.user.controller;
 
-import com.javainterview.auth.service.AppAuthService;
+import com.example.auth.core.session.SessionService;
 import com.javainterview.common.exception.BizException;
 import com.javainterview.common.exception.ErrorCode;
 import com.javainterview.common.response.Result;
@@ -24,6 +24,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -45,7 +46,8 @@ public class AppMeController {
 
     private final AppUserService appUserService;
     private final PhoneBindService phoneBindService;
-    private final AppAuthService appAuthService;
+    /** import profile 不装配认证设施，延迟取避免上下文启动失败 */
+    private final ObjectProvider<SessionService> sessionServiceProvider;
     private final NotificationService notificationService;
     private final CurrentUserProvider currentUserProvider;
 
@@ -101,11 +103,13 @@ public class AppMeController {
     }
 
     @Operation(summary = "注销账号",
-            description = "资料与手机号匿名化、令牌立即失效；面经与评论保留并展示为「已注销用户」")
+            description = "资料与手机号匿名化、全部会话立即失效；面经与评论保留并展示为「已注销用户」")
     @ApiResponse(responseCode = "200", description = "注销成功")
     @DeleteMapping
     public Result<Void> deactivate() {
-        appAuthService.deactivateAccount();
+        Long userId = currentUserId();
+        appUserService.deactivate(userId);
+        sessionServiceProvider.getObject().revokeUser(userId, "DEACTIVATE");
         return Result.ok();
     }
 

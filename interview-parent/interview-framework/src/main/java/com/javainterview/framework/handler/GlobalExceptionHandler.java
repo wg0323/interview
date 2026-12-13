@@ -1,11 +1,14 @@
 package com.javainterview.framework.handler;
 
+import com.example.auth.core.error.AuthErrorCode;
+import com.example.auth.core.error.AuthException;
 import com.javainterview.common.exception.BizException;
 import com.javainterview.common.exception.ErrorCode;
 import com.javainterview.common.exception.ServiceUnavailableException;
 import com.javainterview.common.response.Result;
 import com.javainterview.framework.security.idempotent.IdempotencyException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -27,6 +30,17 @@ public class GlobalExceptionHandler {
     public Result<Void> handleBizException(BizException exception) {
         log.warn("业务异常: code={}, message={}", exception.getCode(), exception.getMessage());
         return Result.fail(exception.getCode(), exception.getMessage());
+    }
+
+    @ExceptionHandler(AuthException.class)
+    public ResponseEntity<Result<Void>> handleAuthException(AuthException exception) {
+        AuthErrorCode errorCode = exception.getErrorCode();
+        log.warn("认证异常: code={}, message={}", errorCode.getCode(), exception.getMessage());
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(errorCode.getHttpStatus());
+        if (exception.getRetryAfterSeconds() != null) {
+            builder.header(HttpHeaders.RETRY_AFTER, String.valueOf(exception.getRetryAfterSeconds()));
+        }
+        return builder.body(Result.fail(errorCode.getCode(), exception.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

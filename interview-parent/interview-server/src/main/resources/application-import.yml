@@ -4,6 +4,8 @@ spring:
   autoconfigure:
     exclude:
       - com.github.xiaoymin.knife4j.spring.configuration.Knife4jAutoConfiguration
+      # 导入进程不装配认证设施；auth-web / auth-wechat 依赖该配置 Bean，会随之跳过
+      - com.example.auth.core.config.AuthCoreAutoConfiguration
 
 import:
   root-dir: ../docs/output

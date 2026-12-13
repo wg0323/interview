@@ -10,7 +10,12 @@ import type {
   PureHttpRequestConfig
 } from "./types.d";
 import { stringify } from "qs";
-import { getToken, formatToken } from "@/utils/auth";
+import {
+  formatToken,
+  getAccessToken,
+  isAccessTokenExpired,
+  setAccessToken
+} from "@/utils/auth";
 import { useUserStoreHook } from "@/store/modules/user";
 
 // 相关配置请参考：www.axios-js.com/zh-cn/docs/#axios-request-config-1
@@ -28,17 +33,21 @@ const defaultConfig: AxiosRequestConfig = {
   }
 };
 
+/** 认证接口不参与刷新与登出，避免递归 */
+const AUTH_URLS = [/\/login$/, /\/refresh$/, /\/logout$/, /\/logout-all$/];
+
+function isAuthUrl(url?: string): boolean {
+  return !!url && AUTH_URLS.some(pattern => pattern.test(url));
+}
+
 class PureHttp {
   constructor() {
     this.httpInterceptorsRequest();
     this.httpInterceptorsResponse();
   }
 
-  /** `token`过期后，暂存待执行的请求 */
-  private static requests = [];
-
-  /** 防止重复刷新`token` */
-  private static isRefreshing = false;
+  /** 防止并发刷新`token` */
+  private static refreshPromise: Promise<string> | null = null;
 
   /** 初始化配置对象 */
   private static initConfig: PureHttpRequestConfig = {};
@@ -46,14 +55,31 @@ class PureHttp {
   /** 保存当前`Axios`实例对象 */
   private static axiosInstance: AxiosInstance = Axios.create(defaultConfig);
 
-  /** 重连原始请求 */
-  private static retryOriginalRequest(config: PureHttpRequestConfig) {
-    return new Promise(resolve => {
-      PureHttp.requests.push((token: string) => {
-        config.headers["Authorization"] = formatToken(token);
-        resolve(config);
-      });
-    });
+  /** 用 HttpOnly refresh Cookie 换新的 access token */
+  private static requestRefresh(): Promise<string> {
+    if (!PureHttp.refreshPromise) {
+      PureHttp.refreshPromise = PureHttp.axiosInstance
+        .post<any, any>("/api/admin/auth/refresh")
+        .then(res => {
+          const payload = res?.data;
+          if (!payload?.accessToken) {
+            throw new Error("刷新登录态失败");
+          }
+          setAccessToken(payload.accessToken, payload.expiresIn);
+          return payload.accessToken as string;
+        })
+        .finally(() => {
+          PureHttp.refreshPromise = null;
+        });
+    }
+    return PureHttp.refreshPromise;
+  }
+
+  /** 内存无 token 或即将过期时先刷新 */
+  private static ensureAccessToken(): Promise<string> {
+    return isAccessTokenExpired()
+      ? PureHttp.requestRefresh()
+      : Promise.resolve(getAccessToken());
   }
 
   /** 请求拦截 */
@@ -69,42 +95,16 @@ class PureHttp {
           PureHttp.initConfig.beforeRequestCallback(config);
           return config;
         }
-        /** 请求白名单，放置一些不需要`token`的接口（通过设置请求白名单，防止`token`过期后再请求造成的死循环问题） */
-        const whiteList = ["/refresh-token", "/login"];
-        return whiteList.some(url => config.url.endsWith(url))
-          ? config
-          : new Promise(resolve => {
-              const data = getToken();
-              if (data) {
-                const now = new Date().getTime();
-                const expired = parseInt(data.expires) - now <= 0;
-                if (expired) {
-                  if (!PureHttp.isRefreshing) {
-                    PureHttp.isRefreshing = true;
-                    // token过期刷新
-                    useUserStoreHook()
-                      .handRefreshToken({ refreshToken: data.refreshToken })
-                      .then(res => {
-                        const token = res.data.accessToken;
-                        config.headers["Authorization"] = formatToken(token);
-                        PureHttp.requests.forEach(cb => cb(token));
-                        PureHttp.requests = [];
-                      })
-                      .finally(() => {
-                        PureHttp.isRefreshing = false;
-                      });
-                  }
-                  resolve(PureHttp.retryOriginalRequest(config));
-                } else {
-                  config.headers["Authorization"] = formatToken(
-                    data.accessToken
-                  );
-                  resolve(config);
-                }
-              } else {
-                resolve(config);
-              }
-            });
+        if (isAuthUrl(config.url)) {
+          return config;
+        }
+        try {
+          const token = await PureHttp.ensureAccessToken();
+          config.headers["Authorization"] = formatToken(token);
+        } catch {
+          // 刷新失败时不带 token 继续，由响应 401 统一登出
+        }
+        return config;
       },
       error => {
         return Promise.reject(error);
@@ -133,7 +133,7 @@ class PureHttp {
               data: body.data
             };
           }
-          if (body.code === 40100) {
+          if ((body.code === 40100 || body.code === 40101) && !isAuthUrl($config.url)) {
             useUserStoreHook().logOut();
           }
           const bizError: any = new Error(body.message || "请求失败");
@@ -151,10 +151,27 @@ class PureHttp {
         }
         return response.data;
       },
-      (error: PureHttpError) => {
+      async (error: PureHttpError) => {
         const $error = error;
         $error.isCancelRequest = Axios.isCancel($error);
-        if ($error.response?.status === 401) {
+        const config: any = $error.config;
+        if (
+          $error.response?.status === 401 &&
+          config &&
+          !isAuthUrl(config.url)
+        ) {
+          // access 过期：刷新一次后重放原请求；已重放过则直接登出
+          if (!config.__isRetryRequest) {
+            config.__isRetryRequest = true;
+            try {
+              const token = await PureHttp.requestRefresh();
+              config.headers = config.headers ?? {};
+              config.headers["Authorization"] = formatToken(token);
+              return PureHttp.axiosInstance.request(config);
+            } catch {
+              // 刷新失败，落回登录页
+            }
+          }
           useUserStoreHook().logOut();
         }
         const payload: any = $error.response?.data;

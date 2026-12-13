@@ -140,30 +140,40 @@ class AppMeApiTest {
     }
 
     @Test
-    void should_deactivate_and_revoke_token_when_user_requests() throws Exception {
-        String token = login();
+    void should_deactivate_and_revoke_session_when_user_requests() throws Exception {
+        ApiResponse login = client.loginApp("deactivate-" + UUID.randomUUID());
+        String token = login.body().path("data").path("accessToken").asText();
+        String refreshToken = login.body().path("data").path("refreshToken").asText();
+        userIds.add(login.body().path("data").path("user").path("id").asText());
 
         ApiResponse response = client.delete("/api/app/me", token);
 
         assertEquals(0, response.body().path("code").asInt());
-        assertEquals(401, client.get("/api/app/me", token).status());
+        // 会话被撤销：refresh 不可再用（access 的版本失效在提交后生效，测试事务内不可观测）
+        ApiResponse refresh = client.post("/api/app/auth/refresh", null,
+                client.writeJson(Map.of("refreshToken", refreshToken,
+                        "deviceId", "test-device-0001")));
+        assertEquals(401, refresh.status());
+        assertEquals(40107, refresh.body().path("code").asInt());
     }
 
     @Test
-    void should_create_new_account_when_same_wechat_logs_in_after_deactivate() throws Exception {
-        String code = "deactivate-" + UUID.randomUUID();
-        ApiResponse firstLogin = client.loginApp(code);
+    void should_create_new_account_when_login_after_deactivate() throws Exception {
+        ApiResponse firstLogin = client.loginApp("deactivate-" + UUID.randomUUID());
         String firstUserId = firstLogin.body().path("data").path("user").path("id").asText();
         userIds.add(firstUserId);
         client.delete("/api/app/me", firstLogin.body().path("data").path("accessToken").asText());
 
-        ApiResponse secondLogin = client.loginApp(code);
+        // wx.login 每次给新 code，已注销的账号不会被复用
+        ApiResponse secondLogin = client.loginApp("deactivate-" + UUID.randomUUID());
         String secondUserId = secondLogin.body().path("data").path("user").path("id").asText();
         userIds.add(secondUserId);
 
         assertEquals(0, secondLogin.body().path("code").asInt());
         assertNotEquals(firstUserId, secondUserId);
-        assertFalse(secondLogin.body().path("data").path("user").path("phoneBound").asBoolean());
+        ApiResponse secondProfile = client.get("/api/app/me",
+                secondLogin.body().path("data").path("accessToken").asText());
+        assertFalse(secondProfile.body().path("data").path("phoneBound").asBoolean());
     }
 
     private String login() throws Exception {

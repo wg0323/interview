@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Base64;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -65,12 +66,22 @@ class ApiTestClient {
     }
 
     ApiResponse loginAdmin(String username, String password) throws Exception {
-        String body = objectMapper.writeValueAsString(new LoginPayload(username, password));
+        String body = objectMapper.writeValueAsString(Map.of(
+                "grantType", "password",
+                "username", username,
+                "password", password));
         return post("/api/admin/auth/login", null, body);
     }
 
     ApiResponse loginApp(String code) throws Exception {
-        String body = objectMapper.writeValueAsString(new CodePayload(code));
+        return loginApp(code, "test-device-0001");
+    }
+
+    ApiResponse loginApp(String code, String deviceId) throws Exception {
+        String body = objectMapper.writeValueAsString(Map.of(
+                "grantType", "wechat_openid",
+                "code", code,
+                "deviceId", deviceId));
         return post("/api/app/auth/login", null, body);
     }
 
@@ -128,11 +139,5 @@ class ApiTestClient {
     }
 
     record ApiResponse(int status, JsonNode body) {
-    }
-
-    private record LoginPayload(String username, String password) {
-    }
-
-    private record CodePayload(String code) {
     }
 }

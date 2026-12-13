@@ -7,14 +7,12 @@ import {
   routerArrays,
   storageLocal
 } from "../utils";
-import {
-  type UserResult,
-  type RefreshTokenResult,
-  getLogin,
-  refreshTokenApi
-} from "@/api/user";
+import { type UserResult, getLogin, logoutApi } from "@/api/user";
 import { useMultiTagsStoreHook } from "./multiTags";
 import { type DataInfo, setToken, removeToken, userKey } from "@/utils/auth";
+
+/** 防止并发 401 触发多次登出 */
+let loggingOut = false;
 
 export const useUserStore = defineStore("pure-user", {
   state: (): userType => ({
@@ -89,30 +87,27 @@ export const useUserStore = defineStore("pure-user", {
           });
       });
     },
-    /** 前端登出（不调用接口） */
-    logOut() {
+    /** 登出：先调后端撤销会话并清除 refresh Cookie，再清本地状态 */
+    async logOut() {
+      if (loggingOut) return;
+      loggingOut = true;
+      try {
+        await logoutApi();
+      } catch {
+        // refresh Cookie 已失效时忽略
+      }
+      this.avatar = "";
       this.username = "";
+      this.nickname = "";
       this.roles = [];
       this.permissions = [];
       removeToken();
       useMultiTagsStoreHook().handleTags("equal", [...routerArrays]);
       resetRouter();
-      router.push("/login");
-    },
-    /** 刷新`token` */
-    async handRefreshToken(data) {
-      return new Promise<RefreshTokenResult>((resolve, reject) => {
-        refreshTokenApi(data)
-          .then(data => {
-            if (data) {
-              setToken(data.data);
-              resolve(data);
-            }
-          })
-          .catch(error => {
-            reject(error);
-          });
-      });
+      if (router.currentRoute.value.path !== "/login") {
+        router.push("/login");
+      }
+      loggingOut = false;
     }
   }
 });

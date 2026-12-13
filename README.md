@@ -10,6 +10,7 @@
 - [项目结构](#项目结构)
 - [环境要求](#环境要求)
 - [快速开始](#快速开始)
+- [常用命令](#常用命令)
 - [配置说明](#配置说明)
 - [部署指南](#部署指南)
 - [API 文档](#api-文档)
@@ -23,7 +24,7 @@
 
 - [x] 后端四模块骨架：parent + common + framework + server
 - [x] 统一响应体、业务异常、全局异常处理、Long 转字符串、分页插件
-- [x] Spring Security + JWT 双入口：管理员登录、小程序静默登录（jscode2session）、Redis 白名单可撤销
+- [x] auth-starter 1.1.0 双入口：管理员密码登录（HttpOnly refresh Cookie）、小程序微信免密登录（body refresh）、refresh 轮换 + 会话撤销 + 账号状态校验
 - [x] 题库导入：284 题入库、188 张图片转 JPG 入 MinIO
 - [x] 分类与题目只读接口（`/api/app/**`），后台分类/题目 CRUD 与标签查询（`/api/admin/**`）
 - [x] 写接口幂等（`Idempotency-Key` + `Content-Digest`）与 Knife4j 注解
@@ -70,7 +71,7 @@
 | 运行环境 | JDK | 17.0.21.1 |
 | 构建 | Maven | 3.9.8 |
 | 后端框架 | Spring Boot | 3.5.16 |
-| 安全 | Spring Security / jjwt | 6.5.11 / 0.13.0 |
+| 安全 | auth-starter（Spring Security / jjwt） | 1.1.0（6.5.11 / 0.13.0） |
 | ORM | MyBatis-Plus | 3.5.19 |
 | API 文档 | Knife4j（com.baizhukui fork） | 5.9.2 |
 | 数据库 | MySQL | 8.0.37 |
@@ -107,10 +108,11 @@ interview/
 - JDK 17（实测 17.0.21.1）
 - Maven 3.9.x
 - MySQL 8.0.37（容器 `mysql-8.0`，3306）
-- Redis 8.6.3（容器 `redis-8.6.3`，6379，当前无密码）
+- Redis ≥ 6.2（本机容器 `redis-6.2.6`，6379，当前无密码；auth-starter 需要 `GETDEL`）
 - MinIO（容器 `minio`，9000/9001）
 - Elasticsearch 7.12.1 + IK 7.12.1（容器 `elasticsearch-7.12.1`，9200）
 - Node.js 22 + Corepack（M2 起使用 pnpm）
+- 本地 auth-starter 1.1.0（`D:\MyProducts\auth-starter`，提供 `com.example.auth:auth-web`，需先 `mvn install` 到本地仓库；认证依赖 Redis ≥ 6.2 的 `GETDEL`）
 
 ## 快速开始
 
@@ -130,17 +132,26 @@ docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p1234
 docker cp db/03_m3_ddl.sql mysql-8.0:/tmp/03_m3_ddl.sql
 docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/03_m3_ddl.sql"
 
-# 4. 打包并启动（在 interview-parent 下执行打包）
+# 4. 执行认证建表脚本（一次；auth-starter 1.1.0 三张表）
+docker cp db/05_auth_ddl.sql mysql-8.0:/tmp/05_auth_ddl.sql
+docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/05_auth_ddl.sql"
+
+# 5. 安装本地认证 starter（一次；改过 auth-starter 后需重装）
+cd D:\MyProducts\auth-starter
+mvn install -Dmaven.test.skip=false
+cd D:\MyProducts\interview
+
+# 6. 打包并启动（在 interview-parent 下执行打包）
 cd interview-parent
 mvn -DskipTests package
 cd ..
 java -Dfile.encoding=UTF-8 -jar interview-parent/interview-server/target/interview-server-0.1.0-SNAPSHOT.jar
 
-# 5. 健康检查
+# 7. 健康检查
 curl http://localhost:8080/actuator/health
 ```
 
-数据库脚本在 `db/`，按 `01_schema.sql` → `02_seed.sql` → `03_m3_ddl.sql` 顺序人工执行，不引入 Flyway/Liquibase。
+数据库脚本在 `db/`，按 `01_schema.sql` → `02_seed.sql` → `03_m3_ddl.sql` → `05_auth_ddl.sql` 顺序人工执行（M4 增量 `04_m4_ddl.sql` 按需），不引入 Flyway/Liquibase。
 
 ### 题库导入（一次性）
 
@@ -171,7 +182,61 @@ corepack pnpm dev:mp-weixin
 
 微信开发者工具导入 `interview-miniapp/dist/dev/mp-weixin`，AppID 使用 `wxa4bcf3ff846e14d3`；开发阶段关闭“合法域名校验”，并确保后端 `8080` 与 MinIO `9000` 可访问。若开发者工具暂时拿不到 `wx.login` 的有效 code，可用 `--wechat.mock-enabled=true` 启动后端临时走 UI。
 
-`interview-admin/` 仍属 M3，当前只有静态原型，见 `docs/mockups/admin/`。
+`interview-admin/` 是 vue-pure-admin 精简版：Vue3 + Vite + TypeScript + Element Plus，已接 `/api/admin`。开发用 `corepack pnpm dev`，必须通过 `http://localhost:8848` 访问（`/api` 代理到 `localhost:8080`，refresh Cookie 的 Origin 校验按主机名比对，用 `127.0.0.1` 会 403）。
+
+## 常用命令
+
+命令类型约定：**编译**＝产出构建物；**启动**＝常驻进程/开发服务器；**监听编译**＝持续编译但不提供服务；**检查**＝只做静态校验；**测试**＝运行用例。
+
+### 后端（在 `interview-parent/` 执行）
+
+| 命令 | 类型 | 含义 |
+| ---- | ---- | ---- |
+| `mvn -DskipTests package` | 编译 | 编译 `common`/`framework`/`server` 并打可执行 jar：`interview-server/target/interview-server-0.1.0-SNAPSHOT.jar` |
+| `mvn clean` | 清理 | 删除各模块 `target/`，下次构建全量重来 |
+| `mvn -Dmaven.test.skip=false test` | 测试 | 父 POM 默认跳过测试，必须显式打开；需要本地 MySQL/Redis/ES/MinIO 容器在跑 |
+| `mvn -Dmaven.test.skip=false -Dtest=AuthApiTest test` | 测试 | 只跑一个测试类（多类用逗号：`-Dtest=A,B`） |
+| `java -Dfile.encoding=UTF-8 -jar interview-server/target/interview-server-0.1.0-SNAPSHOT.jar` | 启动 | 启动后端（默认 8080）；加 `--server.port=18080` 换端口，`--wechat.mock-enabled=true` 走微信 mock |
+| `java -jar ... --spring.profiles.active=import --import.dry-run=true` | 工具 | 题库导入：`import` profile 不加载 Web 与认证，`dry-run` 只解析不写库；**必须在 `interview-parent/` 下执行**，否则 `import.root-dir=../docs/output` 找不到目录 |
+
+`mvn spring-boot:run` 在 `interview-server` 单模块下会报找不到 `interview-common`/`interview-framework`，先 `mvn -DskipTests package` 或用上面的 jar 启动。
+
+### 认证 starter（在 `D:\MyProducts\auth-starter` 执行）
+
+| 命令 | 类型 | 含义 |
+| ---- | ---- | ---- |
+| `mvn install -Dmaven.test.skip=false` | 编译 | 把 `auth-core/auth-web/auth-wechat/auth-test` 1.1.0 装进本地 Maven 仓库；**改动 starter 后必须重装，再编译 interview**，否则用的还是旧 jar |
+| `AUTH_TEST_LOCAL=true mvn clean test -pl auth-test -am -Dmaven.test.skip=false` | 测试 | 跑 starter 自带一致性用例；默认走 Testcontainers，加 `AUTH_TEST_LOCAL=true` 复用本地 MySQL/Redis |
+
+### 管理后台（在 `interview-admin/` 执行）
+
+| 命令 | 类型 | 含义 |
+| ---- | ---- | ---- |
+| `corepack pnpm install` | 依赖 | 按 `pnpm-lock.yaml` 安装依赖；`corepack` 负责使用项目固定的 pnpm 版本 |
+| `corepack pnpm dev` | 启动 | 启动 Vite 开发服务器（8848），`/api` 代理到 `.env.development` 的 `VITE_API_URL`；**访问 `http://localhost:8848`**，用 `127.0.0.1` 会因 Cookie 的 Origin 校验返回 403 |
+| `corepack pnpm build` | 编译 | 生产构建到 `dist/`；部署时需同域反代 `/api` 并启用 HTTPS（`__Secure-` Cookie 的前提） |
+| `corepack pnpm typecheck` | 检查 | `tsc --noEmit` + `vue-tsc --noEmit`，只报类型错误不产出文件 |
+| `corepack pnpm lint` | 检查 | eslint + prettier + stylelint，带 `--fix` 自动修复 |
+
+### 小程序（在 `interview-miniapp/` 执行）
+
+| 命令 | 类型 | 含义 |
+| ---- | ---- | ---- |
+| `corepack pnpm install` | 依赖 | 安装 uni-app 依赖 |
+| `corepack pnpm dev:mp-weixin` | 监听编译 | uni-app 开发模式**持续编译**到 `dist/dev/mp-weixin`，**不启动服务、没有访问地址**；微信开发者工具导入该目录后点「编译」，改完源码会自动重新编译 |
+| `corepack pnpm build:mp-weixin` | 编译 | 一次性生产构建到 `dist/build/mp-weixin`，不监听 |
+| `corepack pnpm dev:h5` | 启动 | H5 开发服务器，有本地 URL，浏览器直接打开（只有 H5 的 `dev` 才是服务） |
+| `corepack pnpm type-check` | 检查 | `vue-tsc --noEmit`，小程序的类型检查入口 |
+
+小程序登录报文为 `{grantType:"wechat_openid", code, deviceId}`，`deviceId` 首次生成后持久化；改了 `src` 必须重新编译（或让 watch 跑着）后，开发者工具里再编译一次，否则跑的仍是旧产物。
+
+### 数据库脚本（在仓库根执行）
+
+| 命令 | 类型 | 含义 |
+| ---- | ---- | ---- |
+| `docker cp db/01_schema.sql mysql-8.0:/tmp/01_schema.sql` | 准备 | 把脚本拷进容器（Windows PowerShell 直接 `<` 重定向不可用，必须走 `docker cp`） |
+| `docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/01_schema.sql"` | 执行 | 在容器内执行脚本；建表 `01`、种子 `02`、增量 `03`/`04`、认证表 `05` 按此模式依次执行 |
+| `docker exec mysql-8.0 mysql -uroot -p123456 -N -e "SHOW TABLES FROM interview LIKE 'auth_%'"` | 检查 | 确认认证三表（`auth_refresh_token`/`auth_user_state`/`auth_audit_log`）已建好 |
 
 ## 配置说明
 
@@ -184,8 +249,11 @@ corepack pnpm dev:mp-weixin
 | `minio.access-key` / `secret-key` | MinIO 凭证 | admin / 12345678 |
 | `minio.bucket` | 题库图片 bucket | interview |
 | `wechat.appid` / `WECHAT_SECRET` | AppID 公开；secret 只从环境变量注入，`mock-enabled=false` 时调用真实接口 | 不提交明文 secret |
-| `security.jwt.secret` | JWT 签名密钥，至少 32 字节 | 开发占位值，上线必须替换 |
-| `security.jwt.app-ttl` / `admin-ttl` | 小程序 / 后台令牌有效期 | 7d / 12h |
+| `app.auth.secret` / `AUTH_SECRET` | access token 签名密钥，至少 32 字节 | 开发占位值，上线必须替换 |
+| `app.auth.clients.admin.*` | 管理端：`transport=cookie`，30m access，2h 空闲 / 8h 绝对 refresh | `/api/admin/auth` |
+| `app.auth.clients.app.*` | 小程序端：`transport=body`，30m access，7d 空闲 / 30d 绝对 refresh | `/api/app/auth` |
+| `app.auth.permit-get-paths` | 免登录公共读路径，只放行 GET/HEAD | 分类/题目/题单/面经/标签/评论/搜索 |
+| `app.auth.captcha.enabled` | 滑块验证码；一期关闭，仅保留账号/IP 登录限流 | false |
 | `phone.crypto.aes-key` / `hmac-key` | 手机号 AES-256-GCM 密钥与 HMAC 密钥，生产由 `PHONE_AES_KEY`、`PHONE_HMAC_KEY` 覆盖 | 开发占位值，上线必须替换 |
 | `sms.mock-enabled` / `mock-code` | 换绑验证码是否走 mock 与固定验证码 | true / 123456 |
 | `sms.code-ttl` / `resend-interval` / `daily-limit` | 验证码有效期、发送冷却与每日上限 | 5m / 60s / 5 |
@@ -211,9 +279,9 @@ java -Dfile.encoding=UTF-8 -jar interview-parent/interview-server/target/intervi
 
 启动后访问 `http://localhost:8080/doc.html`（Knife4j / OpenAPI3）。
 
-- 管理后台：`POST /api/admin/auth/login`（初始账号 `admin` / `123456`）取 `accessToken`，后续请求带 `Authorization: Bearer <token>`。
-- 小程序：`POST /api/app/auth/login`，服务端调用微信 `jscode2session` 换取 openid；`code` 由 `wx.login` 生成，本地联调需微信开发者工具提供有效 code。
-- 只读接口 `/api/app/categories`、`/api/app/questions`、`/api/app/search`、`/api/app/papers/{id}`、`/api/app/experiences`、`/api/app/tags` 免登录；`/api/admin/**` 需管理员令牌，小程序令牌访问返回 403。
+- 管理后台：`POST /api/admin/auth/login`（`{grantType:"password", username, password}`，初始账号 `admin` / `123456`）返回 `accessToken` 与 `user.displayName`；refresh token 只存在 HttpOnly Cookie `__Secure-co_rt_admin`（Path=/api/admin/auth）。`POST /api/admin/auth/refresh` 换新 access，`POST /api/admin/auth/logout` 撤销会话并清 Cookie。
+- 小程序：`POST /api/app/auth/login`，请求体 `{grantType:"wechat_openid", code, deviceId}`，服务端调用微信 `jscode2session` 换取 openid；返回 `accessToken`、`refreshToken`、`user.id/displayName`，昵称、头像、绑定状态另取 `GET /api/app/me`。`POST /api/app/auth/refresh` 必须带 `{refreshToken, deviceId}`，refresh 一次性轮换。
+- 只读接口 `/api/app/categories`、`/api/app/questions`、`/api/app/search`、`/api/app/papers/{id}`、`/api/app/experiences`、`/api/app/tags`、`/api/app/comments` 免登录（只放行 GET/HEAD）；`/api/admin/**` 需管理员令牌，小程序令牌访问返回 403/40301。
 - 搜索：`GET /api/app/search?keyword=&type=question|experience&pageNo&pageSize`，走 ES 别名 `question` / `experience`；ES 不可用返回 HTTP 503，不回退 LIKE 查询。
 - 题单：`POST /api/app/papers` 生成（需登录，`{categoryIds, count}`，每小时最多 10 次）；`GET /api/app/papers/{id}` 免登录查看，分享卡片可直接打开；题目下架后条目标记 `offline`。
 - 面经：`GET /api/app/experiences`（免登录，`sort=latest|hot`、`tagId`）与 `GET /api/app/experiences/{id}`；发布 `POST /api/app/experiences`（需绑定手机号，先审后发）、编辑 `PUT`、删除 `DELETE`、点赞 `POST|DELETE /{id}/like`；`GET /api/app/me/experiences` 查本人面经与驳回原因。
@@ -230,7 +298,7 @@ java -Dfile.encoding=UTF-8 -jar interview-parent/interview-server/target/intervi
 - 我的：`GET /api/app/me` 取资料（手机号只返回后四位）、`PUT /api/app/me` 改昵称、`DELETE /api/app/me` 注销账号（匿名化并撤销令牌）。
 - 手机号：首次绑定 `POST /api/app/auth/phone`（微信手机号快速验证组件的 code）；换绑先 `POST /api/app/me/phone/code` 发验证码，再 `POST /api/app/me/phone` 校验换绑。mock 模式下验证码固定为 `123456`。
 - 业务写接口（POST/PUT/PATCH）必须带 `Idempotency-Key`（8~128 位 `[A-Za-z0-9_-]`）与 `Content-Digest: sha-256=:<base64>:`；同 key 同内容重放返回首次结果，内容变化返回 422。
-- 令牌白名单存 Redis，`POST /api/app/auth/logout`、`POST /api/admin/auth/logout` 可立即撤销当前令牌。
+- 会话存于 `auth_refresh_token`，`POST /api/app/auth/logout`、`POST /api/admin/auth/logout` 撤销当前会话；封禁用户由 `AuthStateProvider` 每次请求校验（60 秒缓存），并随封禁操作立即踢下线。
 
 ## 常见问题
 

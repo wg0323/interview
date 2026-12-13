@@ -52,10 +52,17 @@ export interface AppProfile extends AppUser {
   unreadMessageCount?: number
 }
 
+export interface LoginIdentity {
+  id: string
+  clientId: string
+  displayName: string
+}
+
 export interface LoginResult {
   accessToken: string
+  refreshToken: string
   expiresIn: number
-  user: AppUser
+  user: LoginIdentity
 }
 
 export interface SearchQuestionItem {

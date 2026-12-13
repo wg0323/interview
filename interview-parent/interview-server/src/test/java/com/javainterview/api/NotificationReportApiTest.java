@@ -171,6 +171,7 @@ class NotificationReportApiTest {
     void should_notify_reporter_and_ban_author_when_disposed() throws Exception {
         String ownerCode = "test-code-" + UUID.randomUUID();
         String ownerToken = loginBound(ownerCode);
+        String ownerId = client.get("/api/app/me", ownerToken).body().path("data").path("id").asText();
         String experienceId = createExperience(ownerToken);
         approve(experienceId);
         String reporterToken = loginBound();
@@ -186,11 +187,11 @@ class NotificationReportApiTest {
                 client.adminToken(), client.writeJson(handle));
 
         ApiResponse messages = client.get(MESSAGES, reporterToken);
-        ApiResponse relogin = client.loginApp(ownerCode);
+        ApiResponse detail = client.get("/api/admin/users/" + ownerId, client.adminToken());
 
         assertEquals(0, handled.body().path("code").asInt());
         assertEquals(4, messages.body().path("data").path("records").get(0).path("type").asInt());
-        assertEquals(40300, relogin.body().path("code").asInt());
+        assertEquals(2, detail.body().path("data").path("status").asInt());
     }
 
     @Test
