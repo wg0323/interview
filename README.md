@@ -102,10 +102,11 @@ interview/
 
 - JDK 17（实测 17.0.21.1）
 - Maven 3.9.x
-- MySQL 8.0.37（容器 `mysql-8.0`，3306）
-- Redis ≥ 6.2（容器 `redis-6.2.6`，6379，无密码；auth-starter 需要 `GETDEL`）
-- MinIO（容器 `minio`，9000/9001）
-- Elasticsearch 7.12.1 + IK 7.12.1（容器 `elasticsearch-7.12.1`，9200）
+- Docker Desktop（项目中间件由根目录 `docker compose up -d` 启动，容器名均为 `interview-*`；旧共享容器不动，详见 `docs/m5-plan.md` §4）
+- MySQL 8.0.37（容器 `interview-mysql`，宿主机 13306）
+- Redis ≥ 6.2（容器 `interview-redis`，宿主机 16379，无密码；auth-starter 需要 `GETDEL`）
+- MinIO（容器 `interview-minio`，宿主机 19000/19001）
+- Elasticsearch 7.12.1 + IK 7.12.1（容器 `interview-elasticsearch`，宿主机 19200）
 - Node.js 22 + Corepack（两个前端模块分别固定 pnpm 10.18.0 / 12.15.0）
 - 微信开发者工具稳定版（导入 `dist/dev/mp-weixin` 预览）
 - 本地 auth-starter 1.1.0（`D:\MyProducts\auth-starter`，提供 `com.example.auth:auth-web`）
@@ -115,13 +116,16 @@ interview/
 ### 后端启动
 
 ```bash
-# 1. 创建数据库（一次）
-docker exec mysql-8.0 mysql -uroot -p123456 -e "CREATE DATABASE IF NOT EXISTS interview DEFAULT CHARACTER SET utf8mb4"
+# 0. 启动项目专属中间件（首次会从旧共享容器迁移 interview 数据，见 docs/m5-plan.md §4.2）
+docker compose up -d
 
-# 2. 按顺序执行 01/02/03/05 四个脚本（一次；只增不改，人工执行）
+# 1. 创建数据库（一次；mysql-bootstrap 已迁移/初始化时可跳过）
+docker exec interview-mysql mysql -uroot -p123456 -e "CREATE DATABASE IF NOT EXISTS interview DEFAULT CHARACTER SET utf8mb4"
+
+# 2. 按顺序执行 01/02/03/05 四个脚本（仅空库首次需要；mysql-bootstrap 已执行时可跳过）
 for f in 01_schema 02_seed 03_m3_ddl 05_auth_ddl; do
-  docker cp "db/$f.sql" mysql-8.0:/tmp/"$f".sql
-  docker exec mysql-8.0 sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/$f.sql"
+  docker cp "db/$f.sql" interview-mysql:/tmp/"$f".sql
+  docker exec interview-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p123456 interview < /tmp/$f.sql"
 done
 
 # 3. 安装本地认证 starter（一次；与本仓库同级的 auth-starter 目录，改过后必须重装）
@@ -203,10 +207,10 @@ java -Dfile.encoding=UTF-8 -jar interview-server/target/interview-server-0.1.0-S
 
 | 配置项 | 说明 | 默认值 |
 | ---- | ---- | ---- |
-| `spring.datasource.url` | MySQL 连接 | `jdbc:mysql://127.0.0.1:3306/interview` |
+| `spring.datasource.url` | MySQL 连接 | `jdbc:mysql://127.0.0.1:13306/interview` |
 | `spring.datasource.username` / `password` | MySQL 账号 | root / 123456 |
-| `spring.data.redis.host` / `port` | Redis 地址，本地无密码 | 127.0.0.1 / 6379 |
-| `minio.endpoint` | MinIO 地址 | http://127.0.0.1:9000 |
+| `spring.data.redis.host` / `port` | Redis 地址，本地无密码 | 127.0.0.1 / 16379 |
+| `minio.endpoint` | MinIO 地址 | http://127.0.0.1:19000 |
 | `minio.access-key` / `secret-key` | MinIO 凭证 | admin / 12345678 |
 | `minio.bucket` | 题库图片 bucket | interview |
 | `wechat.appid` / `WECHAT_SECRET` | AppID 公开；secret 只从环境变量注入 | `wxa4bcf3ff846e14d3` / 空 |
@@ -262,7 +266,7 @@ A: Windows/Hyper-V 可能把 8080 划入保留端口段（`netsh interface ipv4 
 A: Redis 没有密码时不要在 `spring.data.redis` 下配置 `password`，空字符串也会触发 AUTH。
 
 **Q: 9200 被 cpolar 占用？**
-A: 项目复用现有 `elasticsearch-7.12.1` 容器，9200 已由该容器监听；不要再启动第二个 ES。
+A: 项目使用独立的 `interview-elasticsearch` 容器（宿主机 19200）；旧共享 `elasticsearch-7.12.1` 的 9200 留给其他项目，互不冲突。
 
 **Q: `mvn spring-boot:run` 在 interview-server 模块报找不到 interview-common/interview-framework？**
 A: 先在 `interview-parent/` 执行 `mvn -DskipTests package`，或用 `java -jar interview-server/target/interview-server-0.1.0-SNAPSHOT.jar` 启动打包产物。

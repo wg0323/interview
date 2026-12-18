@@ -53,7 +53,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /**
- * 题目业务实现：C 端只读、后台 CRUD、答案与标签同事务维护、写 search_outbox。
+ * 题目业务实现：C 端只读、后台 CRUD、答案与标签同事务维护、写 outbox_event。
  */
 @Slf4j
 @Service

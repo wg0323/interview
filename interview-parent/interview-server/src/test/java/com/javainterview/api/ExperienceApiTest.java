@@ -209,7 +209,7 @@ class ExperienceApiTest {
         approve(id);
 
         Integer count = jdbcTemplate.queryForObject(
-                "select count(*) from search_outbox where aggregate_type = 2 and aggregate_id = ?",
+                "select count(*) from outbox_event where aggregate_type = '2' and aggregate_id = ?",
                 Integer.class, Long.valueOf(id));
 
         assertNotNull(count);

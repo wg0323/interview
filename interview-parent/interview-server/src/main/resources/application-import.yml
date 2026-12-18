@@ -11,6 +11,7 @@ import:
   root-dir: ../docs/output
   bank: ""
   dry-run: false
+  public-base-url: http://127.0.0.1:19000/interview
 
 logging:
   level:

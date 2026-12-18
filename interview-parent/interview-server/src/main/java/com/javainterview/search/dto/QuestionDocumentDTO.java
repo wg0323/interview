@@ -4,7 +4,7 @@ import java.util.List;
 import lombok.Data;
 
 /**
- * 题目搜索文档，字段与导入脚本写入 search_outbox 的 payload 保持一致。
+ * 题目搜索文档，字段与导入脚本写入 outbox_event 的 payload 保持一致。
  */
 @Data
 public class QuestionDocumentDTO {

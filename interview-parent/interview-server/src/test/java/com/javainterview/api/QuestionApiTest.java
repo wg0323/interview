@@ -107,7 +107,7 @@ class QuestionApiTest {
         assertEquals(0, updated.body().path("code").asInt());
         assertEquals(1, updated.body().path("data").path("status").asInt());
         assertEquals(2, countQuestionTags(questionId));
-        assertEquals(1, countOutbox(questionId, 1));
+        assertEquals(2, countOutbox(questionId, 1));
 
         ApiResponse publishedDetail = client.get("/api/app/questions/" + questionId, null);
         assertEquals(updatedTitle, publishedDetail.body().path("data").path("title").asText());
@@ -116,7 +116,7 @@ class QuestionApiTest {
 
         ApiResponse deleted = client.delete("/api/admin/questions/" + questionId, token);
         assertEquals(0, deleted.body().path("code").asInt());
-        assertEquals(0, countOutbox(questionId, 1));
+        assertEquals(2, countOutbox(questionId, 1));
         assertEquals(1, countOutbox(questionId, 2));
         assertEquals(40400,
                 client.get("/api/app/questions/" + questionId, null).body().path("code").asInt());
@@ -143,7 +143,7 @@ class QuestionApiTest {
 
     private int countOutbox(long questionId, int operation) {
         Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM search_outbox WHERE aggregate_type = 1 "
+                "SELECT COUNT(*) FROM outbox_event WHERE aggregate_type = '1' "
                         + "AND aggregate_id = ? AND operation = ?",
                 Integer.class, questionId, operation);
         return count == null ? 0 : count;

@@ -117,7 +117,7 @@ public class BankImporter {
             upsertAnswer(questionId, answerMd, answerText);
             replaceTags(questionId, question.getTags());
             replaceImages(questionId, images);
-            replaceOutbox(questionId, categoryId, question, answerText);
+            appendOutbox(questionId, categoryId, question, answerText);
         });
     }
 
@@ -190,28 +190,26 @@ public class BankImporter {
         }
     }
 
-    private void replaceOutbox(long questionId, long categoryId, ParsedQuestion question,
-                               String answerText) {
-        jdbcTemplate.update(
-                "DELETE FROM search_outbox WHERE aggregate_type = 1 AND aggregate_id = ?",
-                questionId);
+    private void appendOutbox(long questionId, long categoryId, ParsedQuestion question,
+                              String answerText) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("id", String.valueOf(questionId));
         payload.put("categoryId", String.valueOf(categoryId));
         payload.put("title", question.getTitle());
         payload.put("difficulty", question.getDifficulty());
         payload.put("type", question.getType());
+        payload.put("status", 1);
         payload.put("tags", question.getTags());
         payload.put("answerText", answerText);
         try {
             jdbcTemplate.update("""
-                    INSERT INTO search_outbox (id, aggregate_type, aggregate_id, operation,
-                        payload_json, status, retry_count, next_retry_time, create_time, update_time)
-                    VALUES (?, 1, ?, 1, ?, 0, 0, NOW(), NOW(), NOW())
+                    INSERT INTO outbox_event (id, aggregate_type, aggregate_id, operation,
+                        payload_json, create_time)
+                    VALUES (?, '1', ?, 1, ?, NOW())
                     """, IdWorker.getId(), questionId,
                     objectMapper.writeValueAsString(payload));
         } catch (Exception exception) {
-            throw new IllegalStateException("写入 search_outbox 失败", exception);
+            throw new IllegalStateException("写入 outbox_event 失败", exception);
         }
     }
 

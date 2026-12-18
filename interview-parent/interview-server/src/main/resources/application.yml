@@ -12,7 +12,7 @@ spring:
     name: interview-server
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/interview?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    url: jdbc:mysql://127.0.0.1:13306/interview?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
     username: root
     password: 123456
     hikari:
@@ -21,12 +21,25 @@ spring:
   data:
     redis:
       host: 127.0.0.1
-      port: 6379
+      port: 16379
       database: 0
       timeout: 3s
   jackson:
     time-zone: Asia/Shanghai
     date-format: yyyy-MM-dd HH:mm:ss
+  kafka:
+    bootstrap-servers: 127.0.0.1:19092
+    consumer:
+      group-id: interview-search-sync
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      max-poll-records: 50
+    listener:
+      ack-mode: record
+      concurrency: 1
+      missing-topics-fatal: false
 
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
@@ -43,23 +56,18 @@ mybatis-plus:
       logic-not-delete-value: 0
 
 minio:
-  endpoint: http://127.0.0.1:9000
+  endpoint: http://127.0.0.1:19000
   access-key: admin
   secret-key: 12345678
   bucket: interview
-  public-base-url: http://127.0.0.1:9000/interview
+  public-base-url: http://127.0.0.1:19000/interview
 
 search:
   elasticsearch:
     uris:
-      - http://127.0.0.1:9200
+      - http://127.0.0.1:19200
     connect-timeout: 3s
     socket-timeout: 10s
-  outbox:
-    enabled: true
-    batch-size: 100
-    poll-interval-ms: 5000
-    max-retry-count: 8
 
 app:
   auth:

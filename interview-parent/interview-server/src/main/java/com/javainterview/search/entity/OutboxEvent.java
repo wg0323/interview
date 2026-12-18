@@ -6,16 +6,16 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 /**
- * ES 同步 Outbox，worker 按状态与下次重试时间轮询。
+ * ES 同步事件（outbox_event），只允许追加写入，由 Debezium CDC 投递到 Kafka。
  */
 @Data
-@TableName("search_outbox")
-public class SearchOutbox {
+@TableName("outbox_event")
+public class OutboxEvent {
 
     @TableId
     private Long id;
 
-    private Integer aggregateType;
+    private String aggregateType;
 
     private Long aggregateId;
 
@@ -23,15 +23,5 @@ public class SearchOutbox {
 
     private String payloadJson;
 
-    private Integer status;
-
-    private Integer retryCount;
-
-    private LocalDateTime nextRetryTime;
-
-    private String errorMessage;
-
     private LocalDateTime createTime;
-
-    private LocalDateTime updateTime;
 }
